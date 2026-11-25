@@ -1,18 +1,20 @@
-package main
+package config_test
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/deepconcern/dwai/dwai-api/internal/config"
 )
 
-func TestLoadDotEnvMissingFile(t *testing.T) {
-	if err := loadDotEnv(filepath.Join(t.TempDir(), ".env")); err != nil {
-		t.Fatalf("loadDotEnv with a missing file: got %v, want nil", err)
+func TestLoadEnvMissingFile(t *testing.T) {
+	if err := config.LoadEnv(filepath.Join(t.TempDir(), ".env")); err != nil {
+		t.Fatalf("LoadEnv with a missing file: got %v, want nil", err)
 	}
 }
 
-func TestLoadDotEnvLoadsFile(t *testing.T) {
+func TestLoadEnvLoadsFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), ".env")
 	if err := os.WriteFile(path, []byte("DWAI_TEST_DOTENV=loaded\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -22,15 +24,15 @@ func TestLoadDotEnvLoadsFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := loadDotEnv(path); err != nil {
-		t.Fatalf("loadDotEnv: %v", err)
+	if err := config.LoadEnv(path); err != nil {
+		t.Fatalf("LoadEnv: %v", err)
 	}
 	if got := os.Getenv("DWAI_TEST_DOTENV"); got != "loaded" {
 		t.Errorf("DWAI_TEST_DOTENV = %q, want %q", got, "loaded")
 	}
 }
 
-func TestLoadDotEnvUnreadableFile(t *testing.T) {
+func TestLoadEnvUnreadableFile(t *testing.T) {
 	// A directory named .env exists but can't be read as a file, which is a
 	// real error, unlike a missing file.
 	path := filepath.Join(t.TempDir(), ".env")
@@ -38,7 +40,7 @@ func TestLoadDotEnvUnreadableFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := loadDotEnv(path); err == nil {
-		t.Error("loadDotEnv with an unreadable .env: got nil, want an error")
+	if err := config.LoadEnv(path); err == nil {
+		t.Error("LoadEnv with an unreadable .env: got nil, want an error")
 	}
 }

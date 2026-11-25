@@ -2,9 +2,7 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -12,53 +10,23 @@ import (
 	"strings"
 
 	server "github.com/deepconcern/dwai/dwai-api/internal"
+	"github.com/deepconcern/dwai/dwai-api/internal/config"
 	"github.com/deepconcern/dwai/dwai-api/internal/db"
 	"github.com/deepconcern/dwai/dwai-api/internal/migrate"
 	"github.com/deepconcern/dwai/dwai-api/internal/models"
-	"github.com/joho/godotenv"
 )
 
 const defaultHost = "0.0.0.0"
 const defaultPort = "5000"
 const defaultAppOrigins = "http://localhost:3000"
 
-// newLogger builds the default logger, using LOG_LEVEL (debug, info, warn,
-// error) if set.
-func newLogger() *slog.Logger {
-	var level slog.Level
-	if s := os.Getenv("LOG_LEVEL"); s != "" {
-		if err := level.UnmarshalText([]byte(s)); err != nil {
-			slog.Warn("invalid LOG_LEVEL, defaulting to info", "value", s)
-		}
-	}
-
-	return slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
-}
-
-// loadDotEnv loads environment variables from the given .env files (".env"
-// if none). A missing file is fine: in a container the environment is set
-// directly and there's no .env file.
-func loadDotEnv(filenames ...string) error {
-	if err := godotenv.Load(filenames...); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
-
-	return nil
-}
-
-// fatal logs an error and exits.
-func fatal(msg string, err error) {
-	slog.Error(msg, "error", err)
-	os.Exit(1)
-}
-
 func main() {
 	// Load the environment
-	if err := loadDotEnv(); err != nil {
-		fatal("failed to load .env file", err)
+	if err := config.LoadEnv(); err != nil {
+		config.Fatal("failed to load .env file", err)
 	}
 
-	slog.SetDefault(newLogger())
+	slog.SetDefault(config.NewLogger())
 
 	// Get configuration
 
@@ -78,7 +46,7 @@ func main() {
 
 	slog.Info("applying database migrations")
 	if err := migrate.Up(database_uri); err != nil {
-		fatal("failed to apply database migrations", err)
+		config.Fatal("failed to apply database migrations", err)
 	}
 	slog.Info("database migrations up to date")
 
@@ -86,7 +54,7 @@ func main() {
 
 	pool, err := server.NewPool(context.Background(), database_uri)
 	if err != nil {
-		fatal("failed to initialize db pool", err)
+		config.Fatal("failed to initialize db pool", err)
 	}
 	defer pool.Close()
 
@@ -94,13 +62,13 @@ func main() {
 
 	gameData, err := models.LoadGameData()
 	if err != nil {
-		fatal("failed to load game data", err)
+		config.Fatal("failed to load game data", err)
 	}
 
 	// Clear out expired sessions (they're also deleted when next presented)
 
 	if n, err := db.New(pool).DeleteExpiredSessions(context.Background()); err != nil {
-		fatal("failed to delete expired sessions", err)
+		config.Fatal("failed to delete expired sessions", err)
 	} else if n > 0 {
 		slog.Info("deleted expired sessions", "count", n)
 	}
@@ -124,5 +92,5 @@ func main() {
 	// Run the server
 
 	slog.Info("server started", "playground", fmt.Sprintf("http://%s:%s/playground", host, port))
-	fatal("server stopped", http.ListenAndServe(host+":"+port, handler))
+	config.Fatal("server stopped", http.ListenAndServe(host+":"+port, handler))
 }

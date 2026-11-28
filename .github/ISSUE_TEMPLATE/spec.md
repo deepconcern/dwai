@@ -60,3 +60,9 @@ Example:
 
 - [ ] Given …, when …, then …
 - [ ] `make check` passes
+
+## Self-Review
+
+<!-- Tick before publishing: see the Self-Review section of the review-pr skill. -->
+
+- [ ] Self-reviewed: each requirement traced through the code it touches; craftsmanship checked

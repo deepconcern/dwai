@@ -16,6 +16,7 @@ Closes #
 
 <!-- Which tests were added, and which checks ran. Say so plainly if a check couldn't run (for example, no Docker for integration tests). -->
 
+- [ ] Self-reviewed: each requirement traced through the code it touches; craftsmanship checked
 - [ ] `make check` passes
 - [ ] `ROADMAP.md` updated (if this checks off a roadmap item)
 

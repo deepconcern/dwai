@@ -6,7 +6,7 @@ This file is the **source of truth for every AI agent** working in this repo: Cl
 
 ## Before You Do Anything: the Workflow
 
-This repo uses the shared [agent workflows](https://github.com/deepconcern/agent-workflows/tree/v3.0.0), version **v3.0.0**, installed in [`.agent-workflows/`](.agent-workflows/) with its skills in [`.claude/skills/`](.claude/skills/). Read [the principles](.agent-workflows/principles.md) and [the feature delivery workflow](.agent-workflows/workflows/feature-delivery.md) before starting work. You are a [junior engineer](.agent-workflows/roles/junior.md); Wyatt is the senior engineer. Where this file differs from the shared docs, this file wins.
+This repo uses the shared [agent workflows](https://github.com/deepconcern/agent-workflows/tree/v5.0.0), version **v5.0.0**, installed in [`.agent-workflows/`](.agent-workflows/) with its skills in [`.claude/skills/`](.claude/skills/). Read [the principles](.agent-workflows/principles.md) and [the feature delivery workflow](.agent-workflows/workflows/feature-delivery.md) before starting work. You are a [junior engineer](.agent-workflows/roles/junior.md); Wyatt is the senior engineer. Where this file differs from the shared docs, this file wins.
 
 In short: gather requirements in chat, write a spec issue (`spec: draft`), wait for Wyatt to approve it (`spec: approved` or a comment saying "approved"), build it test-first, and open a PR that closes the issue and is assigned to Wyatt. **Only Wyatt merges.** Issues labeled `hands-on` are implemented by Wyatt; you write the spec, tests, and guidance. The project doubles as a way for Wyatt to learn AI development (MCP, RAG, skills, multi-agent coordination), so leave room for him to work hands-on.
 
@@ -32,7 +32,7 @@ curl -fsSL https://raw.githubusercontent.com/deepconcern/agent-workflows/<tag>/i
 
 ## Skills
 
-Step-by-step procedures, in [`.claude/skills/`](.claude/skills/) (Claude Code and Copilot load them automatically; other agents should read the matching `SKILL.md` when the task fits). The first five come from the shared workflows; the last two are DWAI's own.
+Step-by-step procedures, in [`.claude/skills/`](.claude/skills/) (Claude Code and Copilot load them automatically; other agents should read the matching `SKILL.md` when the task fits). The first six come from the shared workflows; the last two are DWAI's own.
 
 | Skill | Use when |
 | ----- | -------- |
@@ -40,7 +40,8 @@ Step-by-step procedures, in [`.claude/skills/`](.claude/skills/) (Claude Code an
 | [`write-spec`](.claude/skills/write-spec/SKILL.md) | Requirements are agreed and a spec issue is needed |
 | [`implement-spec`](.claude/skills/implement-spec/SKILL.md) | A spec is labeled `spec: approved` (or is `hands-on`) |
 | [`write-tests`](.claude/skills/write-tests/SKILL.md) | Writing or changing any test |
-| [`review-pr`](.claude/skills/review-pr/SKILL.md) | Asked to review a PR, or self-reviewing before requesting review |
+| [`review-pr`](.claude/skills/review-pr/SKILL.md) | Asked to review a spec or PR, or self-reviewing your own before posting it |
+| [`respond-to-review`](.claude/skills/respond-to-review/SKILL.md) | Review feedback arrives on your own spec or PR |
 | [`add-graphql-field`](.claude/skills/add-graphql-field/SKILL.md) | Adding or changing a GraphQL type, field, query, or mutation end to end |
 | [`add-db-migration`](.claude/skills/add-db-migration/SKILL.md) | Changing the database schema or adding SQL queries |
 

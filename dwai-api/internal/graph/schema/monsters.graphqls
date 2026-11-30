@@ -55,10 +55,12 @@ type MonsterSetting {
 type MonsterQuery {
   "A compendium monster, or null if there's no monster with that key."
   byKey(key: ID!): Monster
+  "Searches (case-insensitive) for a compendium monster by name."
+  byName(name: String!): [Monster!]!
   "Every compendium monster, sorted by setting name, then name."
   compendium: [Monster!]!
-  "One of the logged-in user's custom monsters."
-  custom(id: ID!): Monster!
+  "One of the logged-in user's custom monsters, or null if not visible."
+  custom(id: ID!): Monster
   "The logged-in user's custom monsters, sorted by name."
   mine: [Monster!]!
   "The compendium's settings, sorted by name."

@@ -1,4 +1,9 @@
 {
+  "languages": {
+    "GraphQL": {
+      "format_on_save": "off"
+    }
+  },
   "lsp": {
     "gopls": {
       "initialization_options": {

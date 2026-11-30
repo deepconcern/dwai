@@ -354,11 +354,12 @@ func TestCustomMonstersBelongToTheirOwner(t *testing.T) {
 	stranger := registered(t, h, "other@example.com")
 	hag := createCustomMonster(t, owner, map[string]any{"name": "Bog Hag"})
 
+	wantNullLookup(t, stranger, customMonsterQuery, "monsters", "custom", map[string]any{"id": hag.ID})
+
 	for name, call := range map[string]struct {
 		query string
 		vars  map[string]any
 	}{
-		"read":   {customMonsterQuery, map[string]any{"id": hag.ID}},
 		"edit":   {updateCustomMonsterMutation, map[string]any{"id": hag.ID, "input": map[string]any{"name": "Mine now"}}},
 		"delete": {deleteCustomMonsterMutation, map[string]any{"id": hag.ID}},
 	} {

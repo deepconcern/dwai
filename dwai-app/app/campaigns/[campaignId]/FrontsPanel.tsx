@@ -50,7 +50,7 @@ export const FrontsPanel: FC<FrontsPanelProps> = ({ campaignId }) => {
   });
 
   if (error) return <ErrorList errors={errorMessages(error)} />;
-  if (!data) return null;
+  if (!data?.campaigns.byId) return null;
 
   const { dangersWithoutFront, fronts } = data.campaigns.byId;
   const groups = [

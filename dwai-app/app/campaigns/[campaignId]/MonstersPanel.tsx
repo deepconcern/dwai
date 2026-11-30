@@ -175,7 +175,10 @@ export const MonstersPanel: FC<MonstersPanelProps> = ({ campaignId }) => {
   if (error) return <ErrorList errors={errorMessages(error)} />;
   if (!data) return <Section title="Monsters">Loading...</Section>;
 
-  const { encounters, monsters: inPlay } = data.campaigns.byId;
+  const campaign = data.campaigns.byId;
+  if (!campaign) return null;
+
+  const { encounters, monsters: inPlay } = campaign;
   const { compendium, mine } = data.monsters;
   const groups = groupMonstersByEncounter(inPlay, encounters);
   const runnable = encounters.filter((e) => e.monsters.length > 0);

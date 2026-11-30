@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 
 	"github.com/deepconcern/dwai/dwai-api/internal/auth"
 	"github.com/deepconcern/dwai/dwai-api/internal/db"
@@ -279,7 +280,7 @@ func (r *monsterMutationResolver) UpdateCustom(ctx context.Context, obj *model.M
 
 // ByKey is the resolver for the byKey field.
 func (r *monsterQueryResolver) ByKey(ctx context.Context, obj *model.MonsterQuery, key string) (*model.Monster, error) {
-	if _, err := auth.RequireUser(ctx); err != nil {
+	if _, err := auth.RequireAuth(ctx); err != nil {
 		return nil, err
 	}
 
@@ -291,9 +292,27 @@ func (r *monsterQueryResolver) ByKey(ctx context.Context, obj *model.MonsterQuer
 	return r.compendiumMonsterObject(m), nil
 }
 
+// ByName is the resolver for the byName field.
+func (r *monsterQueryResolver) ByName(ctx context.Context, obj *model.MonsterQuery, name string) ([]*model.Monster, error) {
+	if _, err := auth.RequireAuth(ctx); err != nil {
+		return nil, err
+	}
+
+	searchName := strings.ToLower(name)
+
+	monsters := make([]*model.Monster, 0)
+	for _, m := range r.Monsters.All() {
+		if strings.Contains(strings.ToLower(m.Name), searchName) {
+			monsters = append(monsters, r.compendiumMonsterObject(m))
+		}
+	}
+
+	return monsters, nil
+}
+
 // Compendium is the resolver for the compendium field.
 func (r *monsterQueryResolver) Compendium(ctx context.Context, obj *model.MonsterQuery) ([]*model.Monster, error) {
-	if _, err := auth.RequireUser(ctx); err != nil {
+	if _, err := auth.RequireAuth(ctx); err != nil {
 		return nil, err
 	}
 
@@ -314,6 +333,9 @@ func (r *monsterQueryResolver) Custom(ctx context.Context, obj *model.MonsterQue
 	}
 
 	row, err := r.loadCustomMonster(ctx, id, user)
+	if errors.Is(err, errNotFound) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}

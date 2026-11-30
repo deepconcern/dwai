@@ -1,0 +1,8 @@
+query GetMonster($key: ID!) {
+    monsters {
+        # @genqlient(pointer: true)
+        byKey(key: $key) {
+            ...MonsterSummary
+        }
+    }
+}

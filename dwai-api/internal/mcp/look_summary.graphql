@@ -1,0 +1,9 @@
+fragment LookSummary on Look {
+    id
+    lookType {
+        examples
+        key
+        name
+    }
+    value
+}

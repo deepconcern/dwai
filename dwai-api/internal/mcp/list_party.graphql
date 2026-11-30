@@ -1,0 +1,27 @@
+query ListParty($campaignId: ID!) {
+    campaigns {
+        # @genqlient(pointer: true)
+        byId(id: $campaignId) {
+            characters {
+                alignmentType
+                bondCount
+                characterClass {
+                    ...CharacterClassSummary
+                }
+                hitPoints
+                id
+                looks {
+                    ...LookSummary
+                }
+                maxHitPoints
+                name
+                owner {
+                    ...UserSummary
+                }
+                raceMove {
+                    ...MoveSummary
+                }
+            }
+        }
+    }
+}

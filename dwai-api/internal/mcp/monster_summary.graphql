@@ -1,0 +1,25 @@
+fragment MonsterSummary on Monster {
+    armor
+    # @genqlient(pointer: true)
+    attack {
+        damage
+        ignoresArmor
+        name
+        piercing
+        tags
+    }
+    description
+    hp
+    id
+    instinct
+    moves
+    name
+    setting {
+        key
+        name
+    }
+    source
+    sourceKey
+    specialQualities
+    tags
+}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/deepconcern/dwai/dwai-api/internal/db"
@@ -20,7 +21,7 @@ import (
 const CookieName = "dwai_session"
 
 // UnauthenticatedErrorCode is the GraphQL error extension code for a call
-// that needs a logged-in user.
+// that needs an authenticated caller.
 const UnauthenticatedErrorCode = "UNAUTHENTICATED"
 
 // Session lifetime. Using a session slides its expiry back out to
@@ -30,6 +31,11 @@ const (
 	SessionLifetime        = 30 * 24 * time.Hour
 	sessionRefreshInterval = 24 * time.Hour
 )
+
+type Caller struct {
+	Assignment *WorkerAssignment
+	User       *db.User
+}
 
 // Sessions finds each request's user from its session cookie, and starts and
 // ends sessions for the login and logout resolvers.
@@ -41,13 +47,16 @@ type Sessions struct {
 	// SecureCookie sets the cookie's Secure attribute. Leave it off for
 	// local development over plain HTTP.
 	SecureCookie bool
+	// WorkerAPIKeyHash is the hex-encoded SHA-256 digest of the pool key.
+	WorkerAPIKeyHash string
 }
 
 // requestState is the request's auth state, kept in its context.
 type requestState struct {
-	tokenHash []byte
-	user      *db.User
-	w         http.ResponseWriter
+	assignment *WorkerAssignment
+	tokenHash  []byte
+	user       *db.User
+	w          http.ResponseWriter
 }
 
 type stateKey struct{}
@@ -58,13 +67,32 @@ func stateFor(ctx context.Context) *requestState {
 	return state
 }
 
-// Middleware loads the session named by the request's cookie, if it's valid,
-// slides its expiry, and makes its user available to UserFromContext.
+// Middleware authenticates a worker bearer request or loads and refreshes
+// the human session named by the request's cookie.
 func (s *Sessions) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		state := &requestState{w: w}
 
-		if cookie, err := r.Cookie(CookieName); err == nil && cookie.Value != "" {
+		if headers := r.Header.Values("Authorization"); len(headers) != 0 {
+			scheme, key, found := strings.Cut(headers[0], " ")
+
+			if len(headers) != 1 || !found || !strings.EqualFold(scheme, "Bearer") || !s.validWorkerKey(key) {
+				http.Error(w, "unauthenticated", http.StatusUnauthorized)
+				return
+			}
+
+			assignment, err := s.loadWorkerAssignment(r.Context(), r.Header.Get("X-DWAI-Worker-Assignment"))
+			if err != nil {
+				slog.ErrorContext(r.Context(), "failed to load worker assignment", "error", err)
+				http.Error(w, "internal server error", http.StatusInternalServerError)
+				return
+			}
+			if assignment == nil {
+				http.Error(w, "unauthenticated", http.StatusUnauthorized)
+				return
+			}
+			state.assignment = assignment
+		} else if cookie, err := r.Cookie(CookieName); err == nil && cookie.Value != "" {
 			if err := s.load(r.Context(), state, cookie.Value); err != nil {
 				slog.ErrorContext(r.Context(), "failed to load session", "error", err)
 				http.Error(w, "internal server error", http.StatusInternalServerError)
@@ -200,6 +228,14 @@ func (s *Sessions) clearCookie(w http.ResponseWriter) {
 	})
 }
 
+func WorkerFromContext(ctx context.Context) *WorkerAssignment {
+	if state := stateFor(ctx); state != nil {
+		return state.assignment
+	}
+
+	return nil
+}
+
 // UserFromContext returns the logged-in user, or nil.
 func UserFromContext(ctx context.Context) *db.User {
 	if state := stateFor(ctx); state != nil {
@@ -213,6 +249,32 @@ func UserFromContext(ctx context.Context) *db.User {
 func RequireUser(ctx context.Context) (*db.User, error) {
 	if user := UserFromContext(ctx); user != nil {
 		return user, nil
+	}
+
+	return nil, &gqlerror.Error{
+		Message:    "You must be logged in",
+		Extensions: map[string]any{"code": UnauthenticatedErrorCode},
+	}
+}
+
+func RequireWorker(ctx context.Context) (*WorkerAssignment, error) {
+	if assignment := WorkerFromContext(ctx); assignment != nil {
+		return assignment, nil
+	}
+
+	return nil, &gqlerror.Error{
+		Message:    "Unauthenticated worker",
+		Extensions: map[string]any{"code": UnauthenticatedErrorCode},
+	}
+}
+
+func RequireAuth(ctx context.Context) (*Caller, error) {
+	if user := UserFromContext(ctx); user != nil {
+		return &Caller{User: user}, nil
+	}
+
+	if assignment := WorkerFromContext(ctx); assignment != nil {
+		return &Caller{Assignment: assignment}, nil
 	}
 
 	return nil, &gqlerror.Error{

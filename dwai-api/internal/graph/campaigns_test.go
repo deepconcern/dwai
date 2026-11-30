@@ -359,6 +359,18 @@ func unchecked() map[string]any {
 	return map[string]any{"checked": false}
 }
 
+func wantNullLookup(t *testing.T, c *client.Client, query, namespace, field string, vars map[string]any) {
+	t.Helper()
+
+	var data map[string]map[string]any
+	if err := c.Post(query, &data, options(vars)...); err != nil {
+		t.Fatalf("lookup returned an error: %v", err)
+	}
+	if value, ok := data[namespace][field]; !ok || value != nil {
+		t.Errorf("%s.%s = %v (present: %t), want null", namespace, field, value, ok)
+	}
+}
+
 func wantNotFound(t *testing.T, errs []string) {
 	t.Helper()
 
@@ -415,7 +427,7 @@ func TestCreateAndUpdateCampaign(t *testing.T) {
 
 	// Someone else's campaign doesn't exist, as far as they can tell.
 	stranger := registered(t, h, "stranger@example.com")
-	wantNotFound(t, messages(t, stranger, campaignByIDQuery, map[string]any{"id": campaign.ID}))
+	wantNullLookup(t, stranger, campaignByIDQuery, "campaigns", "byId", map[string]any{"id": campaign.ID})
 	wantNotFound(t, messages(t, stranger, updateCampaignMutation, map[string]any{"id": campaign.ID, "input": map[string]any{"name": "Mine now"}}))
 	wantNotFound(t, messages(t, stranger, deleteCampaignMutation, map[string]any{"id": campaign.ID}))
 	if got := myCampaigns(t, stranger); len(got) != 0 {
@@ -553,10 +565,10 @@ func TestGMSeesCampaignSheets(t *testing.T) {
 
 	// Players don't see each other's sheets, and the GM doesn't see
 	// characters outside the campaign.
-	wantNotFound(t, messages(t, tb.bo, characterByIDQuery, map[string]any{"id": tb.anaID}))
+	wantNullLookup(t, tb.bo, characterByIDQuery, "characters", "byId", map[string]any{"id": tb.anaID})
 	wantNotFound(t, messages(t, tb.bo, healMutation, map[string]any{"id": tb.anaID, "amount": 1}))
 	outsider := createFighter(t, tb.ana)
-	wantNotFound(t, messages(t, tb.gm, characterByIDQuery, map[string]any{"id": outsider.ID}))
+	wantNullLookup(t, tb.gm, characterByIDQuery, "characters", "byId", map[string]any{"id": outsider.ID})
 }
 
 func TestBonds(t *testing.T) {
@@ -635,7 +647,7 @@ func TestBonds(t *testing.T) {
 	if got := campaignByID(t, tb.ana, tb.campaign.ID); len(got.Characters) != 1 {
 		t.Errorf("after Bo left, party = %+v", got.Characters)
 	}
-	wantNotFound(t, messages(t, tb.bo, campaignByIDQuery, map[string]any{"id": tb.campaign.ID}))
+	wantNullLookup(t, tb.bo, campaignByIDQuery, "campaigns", "byId", map[string]any{"id": tb.campaign.ID})
 	wantValidationError(t, postErrors(t, tb.bo, leaveMutation, client.Var("characterId", tb.boID)), "id")
 }
 
@@ -802,7 +814,7 @@ func TestRemoveCharacterAndDeleteCampaign(t *testing.T) {
 	if got := characterBonds(t, tb.ana, tb.anaID); got.Campaign != nil {
 		t.Errorf("Ana's campaign after deletion = %+v", got.Campaign)
 	}
-	wantNotFound(t, messages(t, tb.gm, campaignByIDQuery, map[string]any{"id": tb.campaign.ID}))
+	wantNullLookup(t, tb.gm, campaignByIDQuery, "campaigns", "byId", map[string]any{"id": tb.campaign.ID})
 	if got := myCampaigns(t, tb.gm); len(got) != 0 {
 		t.Errorf("GM's campaigns after deletion = %+v", got)
 	}

@@ -4,7 +4,7 @@
 # embedded in the binary, so nothing else is copied. Configure it with
 # environment variables (see README.md).
 
-FROM golang:1.25 AS build
+FROM golang:1.27.4 AS build
 WORKDIR /src
 
 # Download modules first, so code changes don't invalidate this layer.

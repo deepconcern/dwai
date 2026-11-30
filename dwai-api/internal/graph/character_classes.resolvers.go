@@ -7,7 +7,6 @@ package graph
 
 import (
 	"context"
-	"errors"
 	"maps"
 
 	"github.com/deepconcern/dwai/dwai-api/internal/graph/model"
@@ -38,7 +37,7 @@ func (r *characterClassQueryResolver) ByKey(ctx context.Context, obj *model.Char
 		return c.ToObject(), nil
 	}
 
-	return nil, errors.New("no model found")
+	return nil, nil
 }
 
 // CharacterClass returns CharacterClassResolver implementation.

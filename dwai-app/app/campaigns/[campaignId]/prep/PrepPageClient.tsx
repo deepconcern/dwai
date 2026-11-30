@@ -2,6 +2,7 @@
 
 import { useQuery } from "@apollo/client/react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { FC, useState } from "react";
 
 import { Button } from "@/components/Button";
@@ -45,6 +46,7 @@ export const PrepPageClient: FC<PrepPageClientProps> = ({ campaignId }) => {
   if (!data) return <>Loading...</>;
 
   const campaign = data.campaigns.byId;
+  if (!campaign) notFound();
   const { categories, impendingDooms } = data.dangerTemplate;
   const fronts = campaign.fronts.map((f) => ({ id: f.id, name: f.name }));
   const dangers = [

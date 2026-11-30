@@ -78,5 +78,5 @@ type CharacterClassQuery {
   "Returns all character classes."
   all: [CharacterClass!]!
   "Returns a single character class by key, or null if not found."
-  byKey(key: ID!): CharacterClass!
+  byKey(key: ID!): CharacterClass
 }

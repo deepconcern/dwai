@@ -125,7 +125,7 @@ func (r *campaignMutationResolver) Create(ctx context.Context, obj *model.Campai
 		return nil, fmt.Errorf("failed to create campaign: %w", err)
 	}
 
-	return campaignUpdated(ctx, row, user), nil
+	return campaignUpdated(ctx, row, &auth.Caller{User: user}), nil
 }
 
 // Delete is the resolver for the delete field.
@@ -228,7 +228,7 @@ func (r *campaignMutationResolver) Join(ctx context.Context, obj *model.Campaign
 	}
 	characterUpdated(ctx, row)
 
-	return campaignUpdated(ctx, campaign, user), nil
+	return campaignUpdated(ctx, campaign, &auth.Caller{User: user}), nil
 }
 
 // Leave is the resolver for the leave field.
@@ -271,7 +271,7 @@ func (r *campaignMutationResolver) RegenerateInviteCode(ctx context.Context, obj
 		return nil, fmt.Errorf("failed to regenerate the invite code for campaign with ID '%s': %w", id, err)
 	}
 
-	return campaignUpdated(ctx, row, user), nil
+	return campaignUpdated(ctx, row, &auth.Caller{User: user}), nil
 }
 
 // RemoveCharacter is the resolver for the removeCharacter field.
@@ -303,7 +303,7 @@ func (r *campaignMutationResolver) RemoveCharacter(ctx context.Context, obj *mod
 	}
 	characterUpdated(ctx, row)
 
-	return campaignObject(campaign, user), nil
+	return campaignObject(campaign, &auth.Caller{User: user}), nil
 }
 
 // Update is the resolver for the update field.
@@ -328,7 +328,7 @@ func (r *campaignMutationResolver) Update(ctx context.Context, obj *model.Campai
 		return nil, fmt.Errorf("failed to update campaign with ID '%s': %w", id, err)
 	}
 
-	return campaignUpdated(ctx, row, user), nil
+	return campaignUpdated(ctx, row, &auth.Caller{User: user}), nil
 }
 
 // ByID is the resolver for the byId field.
@@ -338,12 +338,15 @@ func (r *campaignQueryResolver) ByID(ctx context.Context, obj *model.CampaignQue
 		return nil, err
 	}
 
-	campaign, user, err := r.loadCampaign(ctx, uuid, false)
+	campaign, caller, err := r.loadViewableCampaign(ctx, uuid)
+	if errors.Is(err, errNotFound) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}
 
-	return campaignObject(campaign, user), nil
+	return campaignObject(campaign, caller), nil
 }
 
 // ByInviteCode is the resolver for the byInviteCode field.
@@ -354,7 +357,7 @@ func (r *campaignQueryResolver) ByInviteCode(ctx context.Context, obj *model.Cam
 
 	campaign, err := db.New(r.DbPool).SelectCampaignByInviteCode(ctx, models.NormalizeInviteCode(code))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, fmt.Errorf("invite code %w", errNotFound)
+		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to look up invite code: %w", err)
@@ -384,7 +387,7 @@ func (r *campaignQueryResolver) Mine(ctx context.Context, obj *model.CampaignQue
 	loader := models.LoadersFor(ctx).CampaignLoader
 	for i := range rows {
 		loader.Prime(rows[i].ID, &rows[i])
-		campaigns[i] = campaignObject(&rows[i], user)
+		campaigns[i] = campaignObject(&rows[i], &auth.Caller{User: user})
 	}
 
 	return campaigns, nil

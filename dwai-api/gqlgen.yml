@@ -473,6 +473,8 @@ models:
     fields:
       byKey:
         resolver: true
+      byName:
+        resolver: true
       compendium:
         resolver: true
       custom:

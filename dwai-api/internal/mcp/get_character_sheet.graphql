@@ -1,0 +1,8 @@
+query GetCharacterSheet($characterId: ID!) {
+    characters {
+        # @genqlient(pointer: true)
+        byId(id: $characterId) {
+            ...CharacterSummary
+        }
+    }
+}

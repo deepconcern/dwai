@@ -52,7 +52,7 @@ export const KnownThreatsPanel: FC<KnownThreatsPanelProps> = ({
   // Reload what changed while the connection was down.
   useEffect(() => onReconnected(() => void refetch()), [refetch]);
 
-  const threats = data?.campaigns.byId.knownThreats ?? [];
+  const threats = data?.campaigns.byId?.knownThreats ?? [];
   if (threats.length === 0) return null;
 
   return (

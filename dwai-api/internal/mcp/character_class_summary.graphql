@@ -1,0 +1,16 @@
+fragment CharacterClassSummary on CharacterClass {
+    advancedMoves2to5 {
+        ...MoveSummary
+    }
+    advancedMoves6to10 {
+        ...MoveSummary
+    }
+    key
+    name
+    raceMoves {
+        ...MoveSummary
+    }
+    startingMoves {
+        ...MoveSummary
+    }
+}

@@ -40,6 +40,11 @@ func main() {
 		port = defaultPort
 	}
 
+	workerApiKeyHash := os.Getenv("WORKER_API_KEY_HASH")
+	if workerApiKeyHash == "" {
+		config.Fatal("WORKER_API_KEY_HASH required to run server", nil)
+	}
+
 	// Apply database migrations
 
 	database_uri := os.Getenv("DATABASE_URI")
@@ -85,8 +90,9 @@ func main() {
 	}
 
 	handler := server.New(pool, gameData, server.Options{
-		AllowedOrigins: strings.Split(appOrigins, ","),
-		SecureCookie:   secureCookie,
+		AllowedOrigins:   strings.Split(appOrigins, ","),
+		SecureCookie:     secureCookie,
+		WorkerApiKeyHash: workerApiKeyHash,
 	})
 
 	// Run the server

@@ -1,0 +1,16 @@
+fragment CharacterSummary on Character {
+    characterClass {
+        ...CharacterClassSummary
+    }
+    id
+    hitPoints
+    level
+    looks {
+        ...LookSummary
+    }
+    maxHitPoints
+    name
+    raceMove {
+        ...MoveSummary
+    }
+}

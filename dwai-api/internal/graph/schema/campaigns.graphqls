@@ -110,10 +110,10 @@ input EndSessionInput {
 
 "Namespace for campaign queries."
 type CampaignQuery {
-  "A campaign the logged-in user runs or plays in. Others are reported as not found."
-  byId(id: ID!): Campaign!
-  "The campaign an invite code joins, for the join page. Needs a logged-in user."
-  byInviteCode(code: String!): CampaignInvite!
+  "A campaign visible to the caller, or null if missing or invisible."
+  byId(id: ID!): Campaign
+  "The campaign an invite code joins, or null if the code is unknown. Needs a logged-in user."
+  byInviteCode(code: String!): CampaignInvite
   "Campaigns the logged-in user runs or plays in, oldest first."
   mine: [Campaign!]!
 }

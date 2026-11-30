@@ -95,6 +95,10 @@ func TestOtherUsersCharactersAreNotFound(t *testing.T) {
 
 	for _, call := range characterCalls(fighter.ID, wizard.ID, itemID) {
 		t.Run(call.name, func(t *testing.T) {
+			if call.name == "characters.byId" {
+				wantNullLookup(t, other.Client, call.query, "characters", "byId", call.vars)
+				return
+			}
 			errs := postErrors(t, other.Client, call.query, options(call.vars)...)
 			if len(errs) != 1 || !strings.HasSuffix(errs[0].Message, "not found") {
 				t.Errorf("errors = %v, want one \"not found\"", errs)
@@ -119,15 +123,22 @@ func TestOtherUsersCharactersAreNotFound(t *testing.T) {
 	}
 }
 
-// A missing character gives the same error as another user's.
-func TestMissingCharacterIsNotFound(t *testing.T) {
+func TestMissingCatalogAndInviteLookupsReturnNull(t *testing.T) {
 	t.Parallel()
 
 	c, _ := env.NewClient(t)
-
-	errs := postErrors(t, c, characterByIDQuery, client.Var("id", "01970000-0000-7000-8000-000000000000"))
-	if len(errs) != 1 || !strings.HasSuffix(errs[0].Message, "not found") {
-		t.Errorf("errors = %v, want one \"not found\"", errs)
+	for _, lookup := range []struct {
+		namespace string
+		field     string
+		query     string
+	}{
+		{"characterClasses", "byKey", `{ characterClasses { byKey(key: "missing") { key } } }`},
+		{"moves", "byKey", `{ moves { byKey(key: "missing") { key } } }`},
+		{"campaigns", "byInviteCode", `{ campaigns { byInviteCode(code: "ABCDEFGHJK") { name } } }`},
+	} {
+		t.Run(lookup.namespace, func(t *testing.T) {
+			wantNullLookup(t, c, lookup.query, lookup.namespace, lookup.field, nil)
+		})
 	}
 }
 

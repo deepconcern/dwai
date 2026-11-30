@@ -53,7 +53,7 @@ type MoveQuery {
   "Returns all moves."
   all: [Move!]!
   "Returns a single move by key, or null if not found."
-  byKey(key: ID!): Move!
+  byKey(key: ID!): Move
   "Returns moves by type"
   byType(type: String!): [Move!]!
 }

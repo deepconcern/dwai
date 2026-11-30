@@ -1,0 +1,5 @@
+ALTER TABLE campaigns
+ADD COLUMN gm_is_ai_controlled BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE characters
+ALTER COLUMN owner_id DROP NOT NULL;

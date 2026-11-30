@@ -1,0 +1,7 @@
+query SearchMonsters($name: String!) {
+    monsters {
+        byName(name: $name) {
+            ...MonsterSummary
+        }
+    }
+}

@@ -255,7 +255,7 @@ func TestNonMembersCantUseTheChat(t *testing.T) {
 	stranger := registered(t, tb.h, "stranger@example.com")
 	createNamedFighter(t, stranger, "Cy")
 
-	wantNotFound(t, messages(t, stranger, campaignMessagesQuery, map[string]any{"id": tb.campaign.ID}))
+	wantNullLookup(t, stranger, campaignMessagesQuery, "campaigns", "byId", map[string]any{"id": tb.campaign.ID})
 	wantNotFound(t, messages(t, stranger, postMessageMutation, map[string]any{"id": tb.campaign.ID, "input": map[string]any{"body": "Hi"}}))
 	wantNotFound(t, messages(t, stranger, postRollMutation, map[string]any{"id": tb.campaign.ID, "input": map[string]any{"diceTotal": 7, "label": "Parley"}}))
 }

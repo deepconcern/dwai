@@ -95,14 +95,17 @@ type Options struct {
 	// SecureCookie sets the session cookie's Secure attribute. Leave it off
 	// for local development over plain HTTP.
 	SecureCookie bool
+	// API key hash that AI workers are required to provide
+	WorkerApiKeyHash string
 }
 
 // New builds the API's HTTP handler.
 func New(pool *pgxpool.Pool, gameData *models.GameData, options Options) http.Handler {
 	sessions := &auth.Sessions{
-		Now:          time.Now,
-		Pool:         pool,
-		SecureCookie: options.SecureCookie,
+		Now:              time.Now,
+		Pool:             pool,
+		SecureCookie:     options.SecureCookie,
+		WorkerAPIKeyHash: options.WorkerApiKeyHash,
 	}
 
 	// Initialize the GraphQL server

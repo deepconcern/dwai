@@ -30,7 +30,7 @@ export const CharacterPageClient: FC<CharacterPageClientProps> = ({
     variables: { id: characterId },
   });
 
-  if (!data) notFound();
+  if (!data?.characters.byId) notFound();
 
   const character = unmaskFragment(CharacterFragment, data.characters.byId);
   const pendingSession = unmaskFragment(

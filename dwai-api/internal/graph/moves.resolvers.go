@@ -7,7 +7,6 @@ package graph
 
 import (
 	"context"
-	"errors"
 	"maps"
 
 	"github.com/deepconcern/dwai/dwai-api/internal/graph/model"
@@ -32,7 +31,7 @@ func (r *moveQueryResolver) ByKey(ctx context.Context, obj *model.MoveQuery, key
 		return m.ToObject(), nil
 	}
 
-	return nil, errors.New("no model found")
+	return nil, nil
 }
 
 // ByType is the resolver for the byType field.

@@ -438,7 +438,7 @@ export type GetCampaignMessagesQueryVariables = Exact<{
 export type GetCampaignMessagesQuery = { campaigns: { byId: { id: string, messages: { hasMore: boolean, messages: Array<(
           { id: string }
           & { ' $fragmentRefs'?: { 'MessageFragmentFragment': MessageFragmentFragment } }
-        )> } } } };
+        )> } } | null } };
 
 export type CampaignMessagesSubscriptionVariables = Exact<{
   campaignId: string | number;
@@ -495,7 +495,7 @@ export type GetCampaignDangersQueryVariables = Exact<{
 }>;
 
 
-export type GetCampaignDangersQuery = { campaigns: { byId: { id: string, dangersWithoutFront: Array<{ ' $fragmentRefs'?: { 'DangerFragmentFragment': DangerFragmentFragment } }>, fronts: Array<{ id: string, name: string, resolved: boolean, dangers: Array<{ ' $fragmentRefs'?: { 'DangerFragmentFragment': DangerFragmentFragment } }> }> } } };
+export type GetCampaignDangersQuery = { campaigns: { byId: { id: string, dangersWithoutFront: Array<{ ' $fragmentRefs'?: { 'DangerFragmentFragment': DangerFragmentFragment } }>, fronts: Array<{ id: string, name: string, resolved: boolean, dangers: Array<{ ' $fragmentRefs'?: { 'DangerFragmentFragment': DangerFragmentFragment } }> }> } | null } };
 
 export type GetCampaignQueryVariables = Exact<{
   id: string | number;
@@ -505,7 +505,7 @@ export type GetCampaignQueryVariables = Exact<{
 export type GetCampaignQuery = { campaigns: { byId: { description: string, id: string, inviteCode: string | null, isGm: boolean, name: string, characters: Array<{ alignmentType: string, bondCount: number, hitPoints: number, id: string, maxHitPoints: number, name: string, characterClass: { name: string }, looks: Array<{ id: string, value: string }>, owner: { displayName: string }, raceMove: { name: string } }>, gm: { displayName: string }, myCharacter: (
         { id: string }
         & { ' $fragmentRefs'?: { 'CampaignCharacterFragmentFragment': CampaignCharacterFragmentFragment;'CharacterFragmentFragment': CharacterFragmentFragment } }
-      ) | null, sessions: Array<{ createdAt: string, id: string, number: number, learned: { checked: boolean, reason: string | null }, looted: { checked: boolean, reason: string | null }, overcame: { checked: boolean, reason: string | null }, reports: Array<{ resolvedBondText: string | null, xpAwarded: number, alignment: { checked: boolean, reason: string | null }, bond: { checked: boolean, reason: string | null }, character: { id: string, name: string } }> }> } }, moves: { basicMoves: Array<{ ' $fragmentRefs'?: { 'MoveFragmentFragment': MoveFragmentFragment } }>, specialMoves: Array<{ ' $fragmentRefs'?: { 'MoveFragmentFragment': MoveFragmentFragment } }> } };
+      ) | null, sessions: Array<{ createdAt: string, id: string, number: number, learned: { checked: boolean, reason: string | null }, looted: { checked: boolean, reason: string | null }, overcame: { checked: boolean, reason: string | null }, reports: Array<{ resolvedBondText: string | null, xpAwarded: number, alignment: { checked: boolean, reason: string | null }, bond: { checked: boolean, reason: string | null }, character: { id: string, name: string } }> }> } | null }, moves: { basicMoves: Array<{ ' $fragmentRefs'?: { 'MoveFragmentFragment': MoveFragmentFragment } }>, specialMoves: Array<{ ' $fragmentRefs'?: { 'MoveFragmentFragment': MoveFragmentFragment } }> } };
 
 export type RegenerateInviteCodeMutationVariables = Exact<{
   id: string | number;
@@ -519,7 +519,7 @@ export type GetKnownThreatsQueryVariables = Exact<{
 }>;
 
 
-export type GetKnownThreatsQuery = { campaigns: { byId: { id: string, knownThreats: Array<{ dangerId: string, name: string, portents: Array<string>, type: string }> } } };
+export type GetKnownThreatsQuery = { campaigns: { byId: { id: string, knownThreats: Array<{ dangerId: string, name: string, portents: Array<string>, type: string }> } | null } };
 
 export type KnownThreatsChangedSubscriptionVariables = Exact<{
   campaignId: string | number;
@@ -533,7 +533,7 @@ export type GetCampaignMonstersQueryVariables = Exact<{
 }>;
 
 
-export type GetCampaignMonstersQuery = { campaigns: { byId: { id: string, encounters: Array<{ id: string, name: string, monsters: Array<{ id: string }> }>, monsters: Array<{ encounterId: string | null, hp: number, id: string, maxHp: number, name: string, statBlock: { ' $fragmentRefs'?: { 'MonsterFragmentFragment': MonsterFragmentFragment } } }> } }, monsters: { compendium: Array<{ hp: number | null, id: string, name: string, tags: Array<string>, setting: { key: string, name: string } | null }>, mine: Array<{ hp: number | null, id: string, name: string, tags: Array<string> }> } };
+export type GetCampaignMonstersQuery = { campaigns: { byId: { id: string, encounters: Array<{ id: string, name: string, monsters: Array<{ id: string }> }>, monsters: Array<{ encounterId: string | null, hp: number, id: string, maxHp: number, name: string, statBlock: { ' $fragmentRefs'?: { 'MonsterFragmentFragment': MonsterFragmentFragment } } }> } | null }, monsters: { compendium: Array<{ hp: number | null, id: string, name: string, tags: Array<string>, setting: { key: string, name: string } | null }>, mine: Array<{ hp: number | null, id: string, name: string, tags: Array<string> }> } };
 
 export type AddMonstersMutationVariables = Exact<{
   id: string | number;
@@ -701,7 +701,7 @@ export type GetPrepQueryVariables = Exact<{
 }>;
 
 
-export type GetPrepQuery = { campaigns: { byId: { id: string, name: string, dangersWithoutFront: Array<{ ' $fragmentRefs'?: { 'DangerFragmentFragment': DangerFragmentFragment } }>, encounters: Array<{ id: string, location: string, name: string, notes: string, danger: { id: string, name: string } | null, monsters: Array<{ count: number, id: string, maxHp: number, statBlock: { armor: number | null, name: string } }> }>, fronts: Array<{ id: string, kind: FrontKind, name: string, notes: string, resolved: boolean, dangers: Array<{ ' $fragmentRefs'?: { 'DangerFragmentFragment': DangerFragmentFragment } }>, stakes: Array<{ answer: string, question: string }> }> } }, dangerTemplate: { categories: Array<{ key: string, name: string, types: Array<{ impulse: string, key: string, name: string }> }>, impendingDooms: Array<{ description: string, key: string, name: string }> }, monsters: { compendium: Array<{ hp: number | null, id: string, name: string, tags: Array<string>, setting: { key: string, name: string } | null }>, mine: Array<{ hp: number | null, id: string, name: string, tags: Array<string> }> } };
+export type GetPrepQuery = { campaigns: { byId: { id: string, name: string, dangersWithoutFront: Array<{ ' $fragmentRefs'?: { 'DangerFragmentFragment': DangerFragmentFragment } }>, encounters: Array<{ id: string, location: string, name: string, notes: string, danger: { id: string, name: string } | null, monsters: Array<{ count: number, id: string, maxHp: number, statBlock: { armor: number | null, name: string } }> }>, fronts: Array<{ id: string, kind: FrontKind, name: string, notes: string, resolved: boolean, dangers: Array<{ ' $fragmentRefs'?: { 'DangerFragmentFragment': DangerFragmentFragment } }>, stakes: Array<{ answer: string, question: string }> }> } | null }, dangerTemplate: { categories: Array<{ key: string, name: string, types: Array<{ impulse: string, key: string, name: string }> }>, impendingDooms: Array<{ description: string, key: string, name: string }> }, monsters: { compendium: Array<{ hp: number | null, id: string, name: string, tags: Array<string>, setting: { key: string, name: string } | null }>, mine: Array<{ hp: number | null, id: string, name: string, tags: Array<string> }> } };
 
 export type GetMyCampaignsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -812,7 +812,7 @@ export type GetCharacterQueryVariables = Exact<{
 }>;
 
 
-export type GetCharacterQuery = { characters: { byId: { ' $fragmentRefs'?: { 'CharacterFragmentFragment': CharacterFragmentFragment } } }, moves: { basicMoves: Array<{ ' $fragmentRefs'?: { 'MoveFragmentFragment': MoveFragmentFragment } }>, specialMoves: Array<{ ' $fragmentRefs'?: { 'MoveFragmentFragment': MoveFragmentFragment } }> } };
+export type GetCharacterQuery = { characters: { byId: { ' $fragmentRefs'?: { 'CharacterFragmentFragment': CharacterFragmentFragment } } | null }, moves: { basicMoves: Array<{ ' $fragmentRefs'?: { 'MoveFragmentFragment': MoveFragmentFragment } }>, specialMoves: Array<{ ' $fragmentRefs'?: { 'MoveFragmentFragment': MoveFragmentFragment } }> } };
 
 export type HealMutationVariables = Exact<{
   amount: number;
@@ -909,7 +909,7 @@ export type GetInviteQueryVariables = Exact<{
 }>;
 
 
-export type GetInviteQuery = { campaigns: { byInviteCode: { name: string, gm: { displayName: string } } }, characters: { mine: Array<{ id: string, name: string, campaign: { id: string } | null }> } };
+export type GetInviteQuery = { campaigns: { byInviteCode: { name: string, gm: { displayName: string } } | null }, characters: { mine: Array<{ id: string, name: string, campaign: { id: string } | null }> } };
 
 export type GetMonstersQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -943,7 +943,7 @@ export type GetCustomMonsterQueryVariables = Exact<{
 }>;
 
 
-export type GetCustomMonsterQuery = { monsters: { tags: Array<string>, custom: { ' $fragmentRefs'?: { 'MonsterFragmentFragment': MonsterFragmentFragment } } } };
+export type GetCustomMonsterQuery = { monsters: { tags: Array<string>, custom: { ' $fragmentRefs'?: { 'MonsterFragmentFragment': MonsterFragmentFragment } } | null } };
 
 export type CreateCustomMonsterMutationVariables = Exact<{
   input: MonsterInput;

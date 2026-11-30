@@ -44,7 +44,7 @@ export const CampaignPageClient: FC<CampaignPageClientProps> = ({
     variables: { id: campaignId },
   });
 
-  if (!data) notFound();
+  if (!data?.campaigns.byId) notFound();
 
   const campaign = data.campaigns.byId;
   const myCharacter = campaign.myCharacter;

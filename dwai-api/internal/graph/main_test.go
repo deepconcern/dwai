@@ -4,11 +4,12 @@ package graph_test
 
 import (
 	"context"
-	"fmt"
+	"log/slog"
 	"os"
 	"testing"
 
 	"github.com/deepconcern/dwai/dwai-api/internal/testutil"
+	containerlog "github.com/testcontainers/testcontainers-go/log"
 )
 
 // env is shared by every integration test in this package: one Postgres
@@ -16,6 +17,12 @@ import (
 var env *testutil.Env
 
 func TestMain(m *testing.M) {
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{
+		AddSource: true,
+		Level:     slog.LevelError,
+	})))
+	// Testcontainers reports setup and teardown errors through returned errors.
+	containerlog.SetDefault(containerlog.NewNoopLogger())
 	os.Exit(run(m))
 }
 
@@ -25,12 +32,12 @@ func run(m *testing.M) int {
 
 	env, err = testutil.NewEnv(context.Background())
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "start integration test environment: %v\n", err)
+		slog.Error("start integration test environment", "error", err)
 		return 1
 	}
 	defer func() {
 		if err := env.Close(); err != nil {
-			fmt.Fprintf(os.Stderr, "stop integration test environment: %v\n", err)
+			slog.Error("stop integration test environment", "error", err)
 		}
 	}()
 

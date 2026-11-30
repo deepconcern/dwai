@@ -177,19 +177,17 @@ func TestCreateCharacterRejectsInvalidInput(t *testing.T) {
 	}
 }
 
-func TestCharacterByIDNotFound(t *testing.T) {
+func TestCharacterByIDMissingOrMalformed(t *testing.T) {
 	t.Parallel()
 
 	c, _ := env.NewClient(t)
 
-	for name, id := range map[string]string{
-		"unknown":   "01900000-0000-7000-8000-000000000000",
-		"malformed": "not-a-uuid",
-	} {
-		t.Run(name, func(t *testing.T) {
-			_ = postErrors(t, c, characterByIDQuery, client.Var("id", id)) // fails the test if there are no errors
-		})
-	}
+	t.Run("unknown ID returns null", func(t *testing.T) {
+		wantNullLookup(t, c, characterByIDQuery, "characters", "byId", map[string]any{"id": "01900000-0000-7000-8000-000000000000"})
+	})
+	t.Run("malformed ID returns an error", func(t *testing.T) {
+		_ = postErrors(t, c, characterByIDQuery, client.Var("id", "not-a-uuid"))
+	})
 }
 
 // Loaders cache per request, so a change made after one request is visible

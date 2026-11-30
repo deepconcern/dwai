@@ -42,7 +42,7 @@ test-api:
 
 # Needs Docker: starts a throwaway Postgres container.
 test-integration:
-	cd dwai-api && go test -tags integration ./internal/graph/
+	cd dwai-api && go test -tags integration ./internal/graph ./cmd/mcp
 
 test-app:
 	cd dwai-app && bun run test

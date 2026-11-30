@@ -23,6 +23,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/vektah/gqlparser/v2/gqlerror"
+	"github.com/vikstrous/dataloadgen"
 )
 
 // Modifier is the resolver for the modifier field.
@@ -131,17 +132,22 @@ func (r *characterResolver) Campaign(ctx context.Context, obj *model.Character) 
 		return nil, nil
 	}
 
-	user, err := auth.RequireUser(ctx)
+	caller, err := auth.RequireAuth(ctx)
 	if err != nil {
 		return nil, err
 	}
 
 	campaign, err := models.LoadersFor(ctx).CampaignLoader.Load(ctx, character.CampaignID)
+
+	if errors.Is(err, dataloadgen.ErrNotFound) {
+		return nil, nil
+	}
+
 	if err != nil {
 		return nil, fmt.Errorf("failed to load the campaign for character with ID '%s': %w", obj.ID, err)
 	}
 
-	return campaignObject(campaign, user), nil
+	return campaignObject(campaign, caller), nil
 }
 
 // CharacterClass is the resolver for the characterClass field.
@@ -456,6 +462,9 @@ func (r *characterResolver) ViewerIsOwner(ctx context.Context, obj *model.Charac
 		return false, err
 	}
 
+	if assignment := auth.WorkerFromContext(ctx); assignment != nil {
+		return !assignment.IsGM && assignment.CharacterID == character.ID, nil
+	}
 	return character.OwnerID == auth.UserFromContext(ctx).ID, nil
 }
 
@@ -527,6 +536,10 @@ func (r *characterMutationResolver) AddBond(ctx context.Context, obj *model.Char
 func (r *characterMutationResolver) AdjustXp(ctx context.Context, obj *model.CharacterMutation, delta int32, id string) (*model.Character, error) {
 	uuid, err := parseCharacterID(id)
 	if err != nil {
+		return nil, err
+	}
+
+	if _, err := auth.RequireUser(ctx); err != nil {
 		return nil, err
 	}
 
@@ -751,6 +764,10 @@ func (r *characterMutationResolver) DeleteBond(ctx context.Context, obj *model.C
 func (r *characterMutationResolver) Heal(ctx context.Context, obj *model.CharacterMutation, amount int32, id string) (*model.Character, error) {
 	uuid, err := parseCharacterID(id)
 	if err != nil {
+		return nil, err
+	}
+
+	if _, err := auth.RequireUser(ctx); err != nil {
 		return nil, err
 	}
 
@@ -1014,6 +1031,10 @@ func (r *characterMutationResolver) TakeDamage(ctx context.Context, obj *model.C
 		return nil, err
 	}
 
+	if _, err := auth.RequireUser(ctx); err != nil {
+		return nil, err
+	}
+
 	character, _, err := r.loadViewableCharacter(ctx, uuid)
 	if err != nil {
 		return nil, err
@@ -1066,6 +1087,9 @@ func (r *characterQueryResolver) ByID(ctx context.Context, obj *model.CharacterQ
 	}
 
 	character, _, err := r.loadViewableCharacter(ctx, uuid)
+	if errors.Is(err, errNotFound) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}

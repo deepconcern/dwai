@@ -65,10 +65,9 @@ func isGMOf(ctx context.Context, user *db.User, character *db.Character) (bool, 
 }
 
 // loadViewableCharacter is loadCharacter, but also lets the GM of the
-// character's campaign through. It's the check for reading a sheet, and for
-// the HP and XP changes a GM may make.
+// character's campaign through. Worker access is limited to the assigned seat.
 func (r *Resolver) loadViewableCharacter(ctx context.Context, id pgtype.UUID) (*db.Character, *models.CharacterClassModel, error) {
-	user, err := auth.RequireUser(ctx)
+	caller, err := auth.RequireAuth(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -81,8 +80,13 @@ func (r *Resolver) loadViewableCharacter(ctx context.Context, id pgtype.UUID) (*
 		return nil, nil, err
 	}
 
-	if character.OwnerID != user.ID {
-		gm, err := isGMOf(ctx, user, character)
+	if assignment := caller.Assignment; assignment != nil {
+		if character.CampaignID != assignment.CampaignID ||
+			(!assignment.IsGM && (character.ID != assignment.CharacterID || character.OwnerID.Valid)) {
+			return nil, nil, fmt.Errorf("character with ID '%s' %w", id.String(), errNotFound)
+		}
+	} else if character.OwnerID != caller.User.ID {
+		gm, err := isGMOf(ctx, caller.User, character)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -137,16 +141,37 @@ func (r *Resolver) loadCampaign(ctx context.Context, id pgtype.UUID, gmOnly bool
 	return campaign, user, nil
 }
 
+// loadViewableCampaign accepts a human member or a worker assigned to this campaign.
+func (r *Resolver) loadViewableCampaign(ctx context.Context, id pgtype.UUID) (*db.Campaign, *auth.Caller, error) {
+	caller, err := auth.RequireAuth(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	if caller.User != nil {
+		campaign, _, err := r.loadCampaign(ctx, id, false)
+		return campaign, caller, err
+	}
+	if caller.Assignment.CampaignID != id {
+		return nil, nil, fmt.Errorf("campaign with ID '%s' %w", id.String(), errNotFound)
+	}
+	campaign, err := models.LoadersFor(ctx).CampaignLoader.Load(ctx, id)
+	if errors.Is(err, dataloadgen.ErrNotFound) {
+		return nil, nil, fmt.Errorf("campaign with ID '%s' %w", id.String(), errNotFound)
+	}
+	return campaign, caller, err
+}
+
 // campaignObject converts a campaign row to a GraphQL object for the given
 // viewer. Only the GM sees the invite code.
-func campaignObject(campaign *db.Campaign, viewer *db.User) *model.Campaign {
+func campaignObject(campaign *db.Campaign, caller *auth.Caller) *model.Campaign {
 	object := &model.Campaign{
 		Description: campaign.Description,
 		ID:          campaign.ID.String(),
-		IsGm:        campaign.GmID == viewer.ID,
-		Name:        campaign.Name,
+		IsGm: caller.User != nil && campaign.GmID == caller.User.ID ||
+			caller.Assignment != nil && caller.Assignment.CampaignID == campaign.ID && caller.Assignment.IsGM,
+		Name: campaign.Name,
 	}
-	if object.IsGm {
+	if object.IsGm && caller.User != nil {
 		object.InviteCode = &campaign.InviteCode
 	}
 
@@ -155,7 +180,7 @@ func campaignObject(campaign *db.Campaign, viewer *db.User) *model.Campaign {
 
 // campaignUpdated replaces the request's cached row for a campaign with the
 // row an update returned, and returns it as a GraphQL object.
-func campaignUpdated(ctx context.Context, row db.Campaign, viewer *db.User) *model.Campaign {
+func campaignUpdated(ctx context.Context, row db.Campaign, viewer *auth.Caller) *model.Campaign {
 	loader := models.LoadersFor(ctx).CampaignLoader
 	loader.Clear(row.ID)
 	loader.Prime(row.ID, &row)

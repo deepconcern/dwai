@@ -58,7 +58,9 @@ const POST_MESSAGE_MUTATION = graphql(`
   }
 `);
 
-type MessagePage = GetCampaignMessagesQuery["campaigns"]["byId"]["messages"];
+type MessagePage = NonNullable<
+  GetCampaignMessagesQuery["campaigns"]["byId"]
+>["messages"];
 
 /** Adds messages to a page, oldest first, skipping ones already there. */
 const mergeMessages = (
@@ -116,7 +118,7 @@ export const ChatPanel: FC<ChatPanelProps> = ({ campaign }) => {
       client.cache.updateQuery(
         { query: GET_CAMPAIGN_MESSAGES_QUERY, variables },
         (previous) =>
-          previous && {
+          previous?.campaigns.byId && {
             ...previous,
             campaigns: {
               ...previous.campaigns,
@@ -144,7 +146,7 @@ export const ChatPanel: FC<ChatPanelProps> = ({ campaign }) => {
   // Reload what was missed while the connection was down.
   useEffect(() => onReconnected(() => void refetch()), [refetch]);
 
-  const page = data?.campaigns.byId.messages;
+  const page = data?.campaigns.byId?.messages;
   const messages = (page?.messages ?? []).filter(
     (m) =>
       showActivity || unmaskFragment(MessageFragment, m).kind !== "ACTIVITY",
@@ -168,23 +170,29 @@ export const ChatPanel: FC<ChatPanelProps> = ({ campaign }) => {
     if (!page || page.messages.length === 0) return;
     stickToBottom.current = false;
     void fetchMore({
-      updateQuery: (previous, { fetchMoreResult }) => ({
-        ...previous,
-        campaigns: {
-          ...previous.campaigns,
-          byId: {
-            ...previous.campaigns.byId,
-            messages: {
-              hasMore: fetchMoreResult.campaigns.byId.messages.hasMore,
-              messages: mergeMessages(
-                previous.campaigns.byId.messages,
-                fetchMoreResult.campaigns.byId.messages.messages,
-                [],
-              ),
+      updateQuery: (previous, { fetchMoreResult }) => {
+        if (!previous.campaigns.byId || !fetchMoreResult.campaigns.byId) {
+          return previous;
+        }
+
+        return {
+          ...previous,
+          campaigns: {
+            ...previous.campaigns,
+            byId: {
+              ...previous.campaigns.byId,
+              messages: {
+                hasMore: fetchMoreResult.campaigns.byId.messages.hasMore,
+                messages: mergeMessages(
+                  previous.campaigns.byId.messages,
+                  fetchMoreResult.campaigns.byId.messages.messages,
+                  [],
+                ),
+              },
             },
           },
-        },
-      }),
+        };
+      },
       variables: { before: page.messages[0].id },
     });
   };

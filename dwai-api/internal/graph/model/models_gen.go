@@ -245,10 +245,10 @@ type CampaignMutation struct {
 
 // Namespace for campaign queries.
 type CampaignQuery struct {
-	// A campaign the logged-in user runs or plays in. Others are reported as not found.
-	ByID *Campaign `json:"byId"`
-	// The campaign an invite code joins, for the join page. Needs a logged-in user.
-	ByInviteCode *CampaignInvite `json:"byInviteCode"`
+	// A campaign visible to the caller, or null if missing or invisible.
+	ByID *Campaign `json:"byId,omitempty"`
+	// The campaign an invite code joins, or null if the code is unknown. Needs a logged-in user.
+	ByInviteCode *CampaignInvite `json:"byInviteCode,omitempty"`
 	// Campaigns the logged-in user runs or plays in, oldest first.
 	Mine []*Campaign `json:"mine"`
 }
@@ -401,8 +401,8 @@ type CharacterMutation struct {
 
 // Namespace for character queries.
 type CharacterQuery struct {
-	// Returns one of the logged-in user's characters by ID, or a character in a campaign they run. Any other character is reported as not found.
-	ByID *Character `json:"byId"`
+	// A character sheet visible to the caller, or null if missing or invisible.
+	ByID *Character `json:"byId,omitempty"`
 	// Returns the logged-in user's characters, oldest first.
 	Mine []*Character `json:"mine"`
 }
@@ -905,10 +905,12 @@ type MonsterMutation struct {
 type MonsterQuery struct {
 	// A compendium monster, or null if there's no monster with that key.
 	ByKey *Monster `json:"byKey,omitempty"`
+	// Searches (case-insensitive) for a compendium monster by name.
+	ByName []*Monster `json:"byName"`
 	// Every compendium monster, sorted by setting name, then name.
 	Compendium []*Monster `json:"compendium"`
-	// One of the logged-in user's custom monsters.
-	Custom *Monster `json:"custom"`
+	// One of the logged-in user's custom monsters, or null if not visible.
+	Custom *Monster `json:"custom,omitempty"`
 	// The logged-in user's custom monsters, sorted by name.
 	Mine []*Monster `json:"mine"`
 	// The compendium's settings, sorted by name.
@@ -979,7 +981,7 @@ type MoveQuery struct {
 	// Returns all moves.
 	All []*Move `json:"all"`
 	// Returns a single move by key, or null if not found.
-	ByKey *Move `json:"byKey"`
+	ByKey *Move `json:"byKey,omitempty"`
 	// Returns moves by type
 	ByType []*Move `json:"byType"`
 }

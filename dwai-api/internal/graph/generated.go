@@ -481,6 +481,7 @@ type ComplexityRoot struct {
 
 	MonsterQuery struct {
 		ByKey      func(childComplexity int, key string) int
+		ByName     func(childComplexity int, name string) int
 		Compendium func(childComplexity int) int
 		Custom     func(childComplexity int, id string) int
 		Mine       func(childComplexity int) int
@@ -776,6 +777,7 @@ type MonsterMutationResolver interface {
 }
 type MonsterQueryResolver interface {
 	ByKey(ctx context.Context, obj *model.MonsterQuery, key string) (*model.Monster, error)
+	ByName(ctx context.Context, obj *model.MonsterQuery, name string) ([]*model.Monster, error)
 	Compendium(ctx context.Context, obj *model.MonsterQuery) ([]*model.Monster, error)
 	Custom(ctx context.Context, obj *model.MonsterQuery, id string) (*model.Monster, error)
 	Mine(ctx context.Context, obj *model.MonsterQuery) ([]*model.Monster, error)
@@ -2887,6 +2889,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.MonsterQuery.ByKey(childComplexity, args["key"].(string)), true
+	case "MonsterQuery.byName":
+		if e.ComplexityRoot.MonsterQuery.ByName == nil {
+			break
+		}
+
+		args, err := ec.field_MonsterQuery_byName_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.MonsterQuery.ByName(childComplexity, args["name"].(string)), true
 	case "MonsterQuery.compendium":
 		if e.ComplexityRoot.MonsterQuery.Compendium == nil {
 			break
@@ -4523,6 +4536,8 @@ func (ec *executionContext) childFields_MonsterQuery(ctx context.Context, field 
 	switch field.Name {
 	case "byKey":
 		return ec.fieldContext_MonsterQuery_byKey(ctx, field)
+	case "byName":
+		return ec.fieldContext_MonsterQuery_byName(ctx, field)
 	case "compendium":
 		return ec.fieldContext_MonsterQuery_compendium(ctx, field)
 	case "custom":
@@ -6054,6 +6069,20 @@ func (ec *executionContext) field_MonsterQuery_byKey_args(ctx context.Context, r
 		return nil, err
 	}
 	args["key"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_MonsterQuery_byName_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "name",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["name"] = arg0
 	return args, nil
 }
 
@@ -8916,10 +8945,10 @@ func (ec *executionContext) _CampaignQuery_byId(ctx context.Context, field graph
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Campaign) graphql.Marshaler {
-			return ec.marshalNCampaign2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐCampaign(ctx, selections, v)
+			return ec.marshalOCampaign2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐCampaign(ctx, selections, v)
 		},
 		true,
-		true,
+		false,
 	)
 }
 func (ec *executionContext) fieldContext_CampaignQuery_byId(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -8960,10 +8989,10 @@ func (ec *executionContext) _CampaignQuery_byInviteCode(ctx context.Context, fie
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.CampaignInvite) graphql.Marshaler {
-			return ec.marshalNCampaignInvite2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐCampaignInvite(ctx, selections, v)
+			return ec.marshalOCampaignInvite2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐCampaignInvite(ctx, selections, v)
 		},
 		true,
-		true,
+		false,
 	)
 }
 func (ec *executionContext) fieldContext_CampaignQuery_byInviteCode(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -10512,10 +10541,10 @@ func (ec *executionContext) _CharacterClassQuery_byKey(ctx context.Context, fiel
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.CharacterClass) graphql.Marshaler {
-			return ec.marshalNCharacterClass2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐCharacterClass(ctx, selections, v)
+			return ec.marshalOCharacterClass2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐCharacterClass(ctx, selections, v)
 		},
 		true,
-		true,
+		false,
 	)
 }
 func (ec *executionContext) fieldContext_CharacterClassQuery_byKey(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -11128,10 +11157,10 @@ func (ec *executionContext) _CharacterQuery_byId(ctx context.Context, field grap
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Character) graphql.Marshaler {
-			return ec.marshalNCharacter2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐCharacter(ctx, selections, v)
+			return ec.marshalOCharacter2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐCharacter(ctx, selections, v)
 		},
 		true,
-		true,
+		false,
 	)
 }
 func (ec *executionContext) fieldContext_CharacterQuery_byId(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14670,6 +14699,50 @@ func (ec *executionContext) fieldContext_MonsterQuery_byKey(ctx context.Context,
 	return fc, nil
 }
 
+func (ec *executionContext) _MonsterQuery_byName(ctx context.Context, field graphql.CollectedField, obj *model.MonsterQuery) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_MonsterQuery_byName(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.MonsterQuery().ByName(ctx, obj, fc.Args["name"].(string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.Monster) graphql.Marshaler {
+			return ec.marshalNMonster2ᚕᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐMonsterᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_MonsterQuery_byName(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "MonsterQuery",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Monster(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_MonsterQuery_byName_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _MonsterQuery_compendium(ctx context.Context, field graphql.CollectedField, obj *model.MonsterQuery) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -14716,10 +14789,10 @@ func (ec *executionContext) _MonsterQuery_custom(ctx context.Context, field grap
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Monster) graphql.Marshaler {
-			return ec.marshalNMonster2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐMonster(ctx, selections, v)
+			return ec.marshalOMonster2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐMonster(ctx, selections, v)
 		},
 		true,
-		true,
+		false,
 	)
 }
 func (ec *executionContext) fieldContext_MonsterQuery_custom(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -15334,10 +15407,10 @@ func (ec *executionContext) _MoveQuery_byKey(ctx context.Context, field graphql.
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Move) graphql.Marshaler {
-			return ec.marshalNMove2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐMove(ctx, selections, v)
+			return ec.marshalOMove2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐMove(ctx, selections, v)
 		},
 		true,
-		true,
+		false,
 	)
 }
 func (ec *executionContext) fieldContext_MoveQuery_byKey(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22243,16 +22316,13 @@ func (ec *executionContext) _CampaignQuery(ctx context.Context, sel ast.Selectio
 		case "byId":
 			field := field
 
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
 				defer func() {
 					if r := recover(); r != nil {
 						ec.Error(ctx, ec.Recover(ctx, r))
 					}
 				}()
 				res = ec._CampaignQuery_byId(ctx, field, obj)
-				if res == graphql.Null {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
 				return res
 			}
 
@@ -22279,16 +22349,13 @@ func (ec *executionContext) _CampaignQuery(ctx context.Context, sel ast.Selectio
 		case "byInviteCode":
 			field := field
 
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
 				defer func() {
 					if r := recover(); r != nil {
 						ec.Error(ctx, ec.Recover(ctx, r))
 					}
 				}()
 				res = ec._CampaignQuery_byInviteCode(ctx, field, obj)
-				if res == graphql.Null {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
 				return res
 			}
 
@@ -23489,16 +23556,13 @@ func (ec *executionContext) _CharacterClassQuery(ctx context.Context, sel ast.Se
 		case "byKey":
 			field := field
 
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
 				defer func() {
 					if r := recover(); r != nil {
 						ec.Error(ctx, ec.Recover(ctx, r))
 					}
 				}()
 				res = ec._CharacterClassQuery_byKey(ctx, field, obj)
-				if res == graphql.Null {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
 				return res
 			}
 
@@ -24061,16 +24125,13 @@ func (ec *executionContext) _CharacterQuery(ctx context.Context, sel ast.Selecti
 		case "byId":
 			field := field
 
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
 				defer func() {
 					if r := recover(); r != nil {
 						ec.Error(ctx, ec.Recover(ctx, r))
 					}
 				}()
 				res = ec._CharacterQuery_byId(ctx, field, obj)
-				if res == graphql.Null {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
 				return res
 			}
 
@@ -26155,6 +26216,42 @@ func (ec *executionContext) _MonsterQuery(ctx context.Context, sel ast.Selection
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "byName":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._MonsterQuery_byName(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		case "compendium":
 			field := field
 
@@ -26194,16 +26291,13 @@ func (ec *executionContext) _MonsterQuery(ctx context.Context, sel ast.Selection
 		case "custom":
 			field := field
 
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
 				defer func() {
 					if r := recover(); r != nil {
 						ec.Error(ctx, ec.Recover(ctx, r))
 					}
 				}()
 				res = ec._MonsterQuery_custom(ctx, field, obj)
-				if res == graphql.Null {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
 				return res
 			}
 
@@ -26581,16 +26675,13 @@ func (ec *executionContext) _MoveQuery(ctx context.Context, sel ast.SelectionSet
 		case "byKey":
 			field := field
 
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
 				defer func() {
 					if r := recover(); r != nil {
 						ec.Error(ctx, ec.Recover(ctx, r))
 					}
 				}()
 				res = ec._MoveQuery_byKey(ctx, field, obj)
-				if res == graphql.Null {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
 				return res
 			}
 
@@ -28417,20 +28508,6 @@ func (ec *executionContext) unmarshalNCampaignInput2githubᚗcomᚋdeepconcern�
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNCampaignInvite2githubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐCampaignInvite(ctx context.Context, sel ast.SelectionSet, v model.CampaignInvite) graphql.Marshaler {
-	return ec._CampaignInvite(ctx, sel, &v)
-}
-
-func (ec *executionContext) marshalNCampaignInvite2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐCampaignInvite(ctx context.Context, sel ast.SelectionSet, v *model.CampaignInvite) graphql.Marshaler {
-	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
-		return graphql.Null
-	}
-	return ec._CampaignInvite(ctx, sel, v)
-}
-
 func (ec *executionContext) marshalNCampaignMonster2githubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐCampaignMonster(ctx context.Context, sel ast.SelectionSet, v model.CampaignMonster) graphql.Marshaler {
 	return ec._CampaignMonster(ctx, sel, &v)
 }
@@ -30252,6 +30329,13 @@ func (ec *executionContext) marshalOCampaign2ᚖgithubᚗcomᚋdeepconcernᚋdwa
 	return ec._Campaign(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalOCampaignInvite2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐCampaignInvite(ctx context.Context, sel ast.SelectionSet, v *model.CampaignInvite) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._CampaignInvite(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalOCampaignSession2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐCampaignSession(ctx context.Context, sel ast.SelectionSet, v *model.CampaignSession) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
@@ -30264,6 +30348,13 @@ func (ec *executionContext) marshalOCharacter2ᚖgithubᚗcomᚋdeepconcernᚋdw
 		return graphql.Null
 	}
 	return ec._Character(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOCharacterClass2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐCharacterClass(ctx context.Context, sel ast.SelectionSet, v *model.CharacterClass) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._CharacterClass(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalODanger2ᚖgithubᚗcomᚋdeepconcernᚋdwaiᚋdwaiᚑapiᚋinternalᚋgraphᚋmodelᚐDanger(ctx context.Context, sel ast.SelectionSet, v *model.Danger) graphql.Marshaler {

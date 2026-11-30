@@ -25,12 +25,13 @@ type Bond struct {
 }
 
 type Campaign struct {
-	CreatedAt   pgtype.Timestamptz
-	Description string
-	GmID        pgtype.UUID
-	ID          pgtype.UUID
-	InviteCode  string
-	Name        string
+	CreatedAt        pgtype.Timestamptz
+	Description      string
+	GmID             pgtype.UUID
+	ID               pgtype.UUID
+	InviteCode       string
+	Name             string
+	GmIsAiControlled bool
 }
 
 type CampaignMessage struct {

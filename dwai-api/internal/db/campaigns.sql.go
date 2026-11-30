@@ -24,7 +24,7 @@ func (q *Queries) DeleteCampaign(ctx context.Context, id pgtype.UUID) error {
 const insertCampaign = `-- name: InsertCampaign :one
 INSERT INTO campaigns (description, gm_id, invite_code, name)
 VALUES ($1, $2, $3, $4)
-RETURNING created_at, description, gm_id, id, invite_code, name
+RETURNING created_at, description, gm_id, id, invite_code, name, gm_is_ai_controlled
 `
 
 type InsertCampaignParams struct {
@@ -49,12 +49,13 @@ func (q *Queries) InsertCampaign(ctx context.Context, arg InsertCampaignParams) 
 		&i.ID,
 		&i.InviteCode,
 		&i.Name,
+		&i.GmIsAiControlled,
 	)
 	return i, err
 }
 
 const loadCampaigns = `-- name: LoadCampaigns :many
-SELECT created_at, description, gm_id, id, invite_code, name
+SELECT created_at, description, gm_id, id, invite_code, name, gm_is_ai_controlled
 FROM campaigns
 WHERE id = ANY ($1::uuid [])
 `
@@ -75,6 +76,7 @@ func (q *Queries) LoadCampaigns(ctx context.Context, dollar_1 []pgtype.UUID) ([]
 			&i.ID,
 			&i.InviteCode,
 			&i.Name,
+			&i.GmIsAiControlled,
 		); err != nil {
 			return nil, err
 		}
@@ -87,7 +89,7 @@ func (q *Queries) LoadCampaigns(ctx context.Context, dollar_1 []pgtype.UUID) ([]
 }
 
 const selectCampaignByInviteCode = `-- name: SelectCampaignByInviteCode :one
-SELECT created_at, description, gm_id, id, invite_code, name
+SELECT created_at, description, gm_id, id, invite_code, name, gm_is_ai_controlled
 FROM campaigns
 WHERE invite_code = $1
 `
@@ -102,6 +104,7 @@ func (q *Queries) SelectCampaignByInviteCode(ctx context.Context, inviteCode str
 		&i.ID,
 		&i.InviteCode,
 		&i.Name,
+		&i.GmIsAiControlled,
 	)
 	return i, err
 }
@@ -147,7 +150,7 @@ func (q *Queries) SelectCampaignCharacterByOwner(ctx context.Context, arg Select
 }
 
 const selectCampaignsByMember = `-- name: SelectCampaignsByMember :many
-SELECT created_at, description, gm_id, id, invite_code, name
+SELECT created_at, description, gm_id, id, invite_code, name, gm_is_ai_controlled
 FROM campaigns
 WHERE gm_id = $1
     OR id IN (
@@ -176,6 +179,7 @@ func (q *Queries) SelectCampaignsByMember(ctx context.Context, userID pgtype.UUI
 			&i.ID,
 			&i.InviteCode,
 			&i.Name,
+			&i.GmIsAiControlled,
 		); err != nil {
 			return nil, err
 		}
@@ -310,7 +314,7 @@ UPDATE campaigns
 SET description = $2,
     name = $3
 WHERE id = $1
-RETURNING created_at, description, gm_id, id, invite_code, name
+RETURNING created_at, description, gm_id, id, invite_code, name, gm_is_ai_controlled
 `
 
 type UpdateCampaignParams struct {
@@ -329,6 +333,7 @@ func (q *Queries) UpdateCampaign(ctx context.Context, arg UpdateCampaignParams) 
 		&i.ID,
 		&i.InviteCode,
 		&i.Name,
+		&i.GmIsAiControlled,
 	)
 	return i, err
 }
@@ -337,7 +342,7 @@ const updateCampaignInviteCode = `-- name: UpdateCampaignInviteCode :one
 UPDATE campaigns
 SET invite_code = $2
 WHERE id = $1
-RETURNING created_at, description, gm_id, id, invite_code, name
+RETURNING created_at, description, gm_id, id, invite_code, name, gm_is_ai_controlled
 `
 
 type UpdateCampaignInviteCodeParams struct {
@@ -355,6 +360,7 @@ func (q *Queries) UpdateCampaignInviteCode(ctx context.Context, arg UpdateCampai
 		&i.ID,
 		&i.InviteCode,
 		&i.Name,
+		&i.GmIsAiControlled,
 	)
 	return i, err
 }

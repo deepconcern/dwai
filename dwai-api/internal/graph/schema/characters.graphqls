@@ -207,8 +207,8 @@ input TakeDamageInput {
 
 "Namespace for character queries."
 type CharacterQuery {
-  "Returns one of the logged-in user's characters by ID, or a character in a campaign they run. Any other character is reported as not found."
-  byId(id: ID!): Character!
+  "A character sheet visible to the caller, or null if missing or invisible."
+  byId(id: ID!): Character
   "Returns the logged-in user's characters, oldest first."
   mine: [Character!]!
 }

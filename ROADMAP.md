@@ -109,7 +109,7 @@ Workers connect to the DWAI MCP server with a shared worker credential and a req
 
 - [ ] Claude API client in the API, with the key in env; per-campaign usage/cost logging
 - [x] Implement the read-only MCP server and cover monster lookup and search, the party roster, and character sheet access with HTTP acceptance tests. See the [MCP setup](dwai-api/README.md#read-only-mcp-server).
-- [ ] Smoke-test the read-only tools from an external MCP client that supports the worker headers.
+- [x] Smoke-test the read-only tools in MCP Inspector with the worker headers.
 - [ ] A dwai MCP server exposing game actions (read sheet, roll move, post message, look up rules, search the compendium) as tools
 - [ ] Skills: procedural guidance as `SKILL.md` files, loaded on demand (natively via the Agent SDK, or a `load_skill` tool on the Messages API)
 - [ ] Context building: rules summary + campaign state + recent chat, with summarization for long campaigns; prompt caching for the static rules block

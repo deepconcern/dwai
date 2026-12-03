@@ -11,7 +11,9 @@ type ListPartyInput struct {
 	CampaignID string `json:"campaignId" jsonschema:"The id of the campaign to lookup party members from"`
 }
 
-type ListPartyOutput = []ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMember
+type ListPartyOutput struct {
+	Characters []ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMember
+}
 
 func (t *tools) listParty(ctx context.Context, req *mcpsdk.CallToolRequest, input ListPartyInput) (
 	*mcpsdk.CallToolResult,
@@ -32,7 +34,9 @@ func (t *tools) listParty(ctx context.Context, req *mcpsdk.CallToolRequest, inpu
 		return nil, nil, errors.New("campaign not found")
 	}
 
-	return nil, &result.Campaigns.ById.Characters, nil
+	return nil, &ListPartyOutput{
+		Characters: result.Campaigns.ById.Characters,
+	}, nil
 }
 
 func (t *tools) registerCampaignTools(server *mcpsdk.Server) error {

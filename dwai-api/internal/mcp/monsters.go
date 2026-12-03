@@ -39,7 +39,9 @@ type SearchMonstersInput struct {
 	Name string `json:"name" jsonschema:"The name of the monster to lookup"`
 }
 
-type SearchMonstersOutput = []*MonsterSummary
+type SearchMonstersOutput struct {
+	Monsters []*MonsterSummary
+}
 
 func (t *tools) searchMonsters(ctx context.Context, req *mcpsdk.CallToolRequest, input SearchMonstersInput) (
 	*mcpsdk.CallToolResult,
@@ -62,7 +64,9 @@ func (t *tools) searchMonsters(ctx context.Context, req *mcpsdk.CallToolRequest,
 		monsters[i] = &m.MonsterSummary
 	}
 
-	return nil, &monsters, nil
+	return nil, &SearchMonstersOutput{
+		Monsters: monsters,
+	}, nil
 
 }
 

@@ -113,7 +113,7 @@ export const PartyList: FC<PartyListProps> = ({
                     character.name
                   )}{" "}
                   <span className="font-normal text-gray-400">
-                    played by {character.owner.displayName}
+                    played by {!character.owner ? "AI" : character.owner.displayName}
                   </span>
                 </p>
                 <p>

@@ -117,7 +117,7 @@ type Campaign struct {
 	// Optional notes about the campaign. Empty when not set.
 	Description string `json:"description"`
 	// The user who runs the campaign.
-	Gm *User  `json:"gm"`
+	Gm *User  `json:"gm,omitempty"`
 	ID string `json:"id"`
 	// The code in the campaign's join link. Only the GM sees it; null for players.
 	InviteCode *string `json:"inviteCode,omitempty"`
@@ -1010,7 +1010,7 @@ type PartyMember struct {
 	MaxHitPoints   int32           `json:"maxHitPoints"`
 	Name           string          `json:"name"`
 	// The player who owns the character.
-	Owner    *User `json:"owner"`
+	Owner    *User `json:"owner,omitempty"`
 	RaceMove *Move `json:"raceMove"`
 }
 

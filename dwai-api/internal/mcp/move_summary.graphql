@@ -8,16 +8,24 @@ fragment MoveSummary on Move {
         label
         pick
     }
+    # @genqlient(pointer: true)
     description
     key
     name
+    # @genqlient(pointer: true)
     on10
+    # @genqlient(pointer: true)
     on7to9
+    # @genqlient(pointer: true)
     onMiss
     options
+    # @genqlient(pointer: true)
     replacesKey
+    # @genqlient(pointer: true)
     requiresKey
+    # @genqlient(pointer: true)
     roll
     type
+    # @genqlient(pointer: true)
     trigger
 }

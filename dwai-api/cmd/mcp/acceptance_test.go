@@ -8,12 +8,15 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os/exec"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -134,6 +137,80 @@ func callMCP(t *testing.T, s *mcpsdk.ClientSession, name string, args map[string
 	return r
 }
 
+// payloadDiff compares decoded JSON and reports only the paths that differ.
+func payloadDiff(want, got any) string {
+	const limit = 24
+	var output strings.Builder
+	count := 0
+	report := func(path, format string, args ...any) {
+		count++
+		if count <= limit {
+			fmt.Fprintf(&output, "%s: %s\n", path, fmt.Sprintf(format, args...))
+		}
+	}
+
+	var compare func(string, any, any)
+	compare = func(path string, want, got any) {
+		switch want := want.(type) {
+		case map[string]any:
+			if got, ok := got.(map[string]any); ok && (want == nil) == (got == nil) {
+				for _, key := range slices.Sorted(maps.Keys(want)) {
+					field, exists := got[key]
+					if !exists {
+						report(path+"."+key, "missing from MCP")
+						continue
+					}
+					compare(path+"."+key, want[key], field)
+				}
+				for _, key := range slices.Sorted(maps.Keys(got)) {
+					if _, exists := want[key]; !exists {
+						report(path+"."+key, "extra in MCP")
+					}
+				}
+				return
+			}
+		case []any:
+			if got, ok := got.([]any); ok && (want == nil) == (got == nil) {
+				if len(want) != len(got) {
+					report(path, "array length differs (API %d, MCP %d)", len(want), len(got))
+				}
+				for i := range min(len(want), len(got)) {
+					compare(fmt.Sprintf("%s[%d]", path, i), want[i], got[i])
+				}
+				return
+			}
+		}
+		if !cmp.Equal(want, got) {
+			report(path, "API %s, MCP %s", payloadValue(want), payloadValue(got))
+		}
+	}
+	compare("$", want, got)
+	if count > limit {
+		fmt.Fprintf(&output, "... %d more differences\n", count-limit)
+	}
+	return output.String()
+}
+
+func payloadValue(value any) string {
+	switch value := value.(type) {
+	case map[string]any:
+		return fmt.Sprintf("object (%d fields, nil=%t)", len(value), value == nil)
+	case []any:
+		return fmt.Sprintf("array (%d items, nil=%t)", len(value), value == nil)
+	case nil:
+		return "null"
+	default:
+		if text, ok := value.(string); ok {
+			runes := []rune(text)
+			if len(runes) > 120 {
+				return fmt.Sprintf("%q… (%d characters)", string(runes[:120]), len(runes))
+			}
+			return fmt.Sprintf("%q", text)
+		}
+		return fmt.Sprintf("%v (%T)", value, value)
+	}
+}
+
 // Accept either MCP structured data or its JSON text equivalent.
 func mcpValue(t *testing.T, r *mcpsdk.CallToolResult) any {
 	t.Helper()
@@ -169,7 +246,10 @@ func notFoundPayload(t *testing.T, r *mcpsdk.CallToolResult) string {
 	}
 	normalized := strings.NewReplacer("_", " ", "-", " ").Replace(strings.ToLower(string(data)))
 	if !r.IsError || !strings.Contains(normalized, "not found") {
-		t.Fatalf("expected a tool-level not-found result, got %s", data)
+		if !r.IsError {
+			t.Fatalf("expected a tool-level not-found result, got success (%d content blocks, structured content %s)", len(r.Content), payloadValue(r.StructuredContent))
+		}
+		t.Fatalf("expected a tool-level not-found result, got %s", payloadValue(string(data)))
 	}
 	return string(data)
 }
@@ -367,14 +447,10 @@ func TestMCPReadOnlyTools(t *testing.T) {
 			if err := json.Unmarshal(data, &schema); err != nil {
 				t.Fatal(err)
 			}
-			class := schema.Properties["characterClass"]
-			if class == nil {
-				t.Fatal("character sheet does not advertise characterClass")
-			}
-			for _, name := range []string{"advancedMoves2to5", "advancedMoves6to10", "raceMoves", "startingMoves"} {
-				field := class.Properties[name]
+			for _, name := range []string{"advancedMoves", "availableAdvancedMoves", "classMoves"} {
+				field := schema.Properties[name]
 				if field == nil || field.Type != "array" || field.Items == nil {
-					t.Errorf("characterClass.%s should advertise an array with an item schema, got %+v", name, field)
+					t.Errorf("get_character_sheet.%s should advertise an array with an item schema, got %+v", name, field)
 				}
 			}
 		}
@@ -391,7 +467,7 @@ func TestMCPReadOnlyTools(t *testing.T) {
 			t.Fatal("expected a Goblin in the compendium")
 		}
 		got := mcpValue(t, callMCP(t, asPlayer, "get_monster", map[string]any{"key": "goblin"}))
-		if diff := cmp.Diff(any(want.Monsters.ByKey), got); diff != "" {
+		if diff := payloadDiff(want.Monsters.ByKey, got); diff != "" {
 			t.Errorf("stat block (-API +MCP):\n%s", diff)
 		}
 	})
@@ -431,7 +507,7 @@ func TestMCPReadOnlyTools(t *testing.T) {
 	})
 	t.Run("no name matches returns an empty array", func(t *testing.T) {
 		got := mcpValue(t, callMCP(t, asPlayer, "search_monsters", map[string]any{"name": "no such compendium monster"}))
-		if diff := cmp.Diff(any([]any{}), got); diff != "" {
+		if diff := payloadDiff([]any{}, got); diff != "" {
 			t.Error(diff)
 		}
 	})
@@ -456,12 +532,46 @@ func TestMCPReadOnlyTools(t *testing.T) {
 			owner, _ := row["owner"].(map[string]any)
 			variants[id], _ = owner["__typename"].(string)
 		}
-		if variants[boID] != "User" || variants[anaID] == "" || variants[anaID] == "User" {
-			t.Fatalf("expected human ownership for Bo and AI ownership for Ana, got %v", variants)
+		if variants[boID] != "User" {
+			t.Fatalf("expected human ownership for Bo, got %v", variants[boID])
 		}
-		got := mcpValue(t, callMCP(t, asPlayer, "list_party", map[string]any{"campaignId": campaign.ID}))
-		if diff := cmp.Diff(any(want.Campaigns.ByID.Characters), got); diff != "" {
-			t.Errorf("party summaries (-API +MCP):\n%s", diff)
+		if variants[anaID] != "" { // Empty means no user (i.e. AI)
+			t.Fatalf("expected AI ownership for Ana, got %v", variants[anaID])
+		}
+		value := mcpValue(t, callMCP(t, asPlayer, "list_party", map[string]any{"campaignId": campaign.ID}))
+		got, ok := value.([]any)
+		if !ok {
+			t.Fatalf("MCP party roster should be an array, got %T", value)
+		}
+		indexRoster := func(source string, members []any) ([]string, map[string]map[string]any) {
+			t.Helper()
+			ids := make([]string, 0, len(members))
+			byID := make(map[string]map[string]any, len(members))
+			for i, member := range members {
+				row, _ := member.(map[string]any)
+				id, _ := row["id"].(string)
+				if id == "" {
+					t.Fatalf("%s party member at index %d has no character ID", source, i)
+				}
+				if _, exists := byID[id]; exists {
+					t.Fatalf("%s party roster has duplicate character ID %q", source, id)
+				}
+				ids = append(ids, id)
+				byID[id] = row
+			}
+			return ids, byID
+		}
+		wantIDs, wantByID := indexRoster("API", want.Campaigns.ByID.Characters)
+		gotIDs, gotByID := indexRoster("MCP", got)
+		if diff := cmp.Diff(wantIDs, gotIDs); diff != "" {
+			t.Errorf("party roster IDs in order (-API +MCP):\n%s", diff)
+		}
+		for _, id := range wantIDs {
+			if member, exists := gotByID[id]; exists {
+				if diff := payloadDiff(wantByID[id], member); diff != "" {
+					t.Errorf("party member %q (%s) (-API +MCP):\n%s", wantByID[id]["name"], id, diff)
+				}
+			}
 		}
 	})
 	for _, actor := range []struct {
@@ -478,7 +588,7 @@ func TestMCPReadOnlyTools(t *testing.T) {
 				t.Fatalf("unexpected sheet id or ownership for %s", actor.name)
 			}
 			got := mcpValue(t, callMCP(t, actor.session, "get_character_sheet", map[string]any{"campaignId": campaign.ID, "characterId": anaID}))
-			if diff := cmp.Diff(any(want.Characters.ByID), got); diff != "" {
+			if diff := payloadDiff(want.Characters.ByID, got); diff != "" {
 				t.Errorf("sheet (-API +MCP):\n%s", diff)
 			}
 		})
@@ -492,7 +602,7 @@ func TestMCPReadOnlyTools(t *testing.T) {
 			t.Fatal("assigned GM could not read Bo's sheet")
 		}
 		got := mcpValue(t, callMCP(t, asGM, "get_character_sheet", map[string]any{"campaignId": campaign.ID, "characterId": boID}))
-		if diff := cmp.Diff(any(want.Characters.ByID), got); diff != "" {
+		if diff := payloadDiff(want.Characters.ByID, got); diff != "" {
 			t.Errorf("sheet (-API +MCP):\n%s", diff)
 		}
 	})

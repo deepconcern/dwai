@@ -1,16 +1,104 @@
 fragment CharacterSummary on Character {
+    abilities {
+        ability
+        modifier
+        score
+    }
+    advancedMoves {
+        ...MoveSummary
+    }
+    alignmentDescription
+    alignmentType
+    armor
+    availableAdvancedMoves {
+        ...MoveSummary
+    }
+    bonds {
+        id
+        resolvedAt
+        target {
+            id
+        }
+        text
+    }
+    bonuses {
+        amount
+        id
+        kind
+        label
+    }
+    # @genqlient(pointer: true)
+    campaign {
+        characters {
+            id
+            name
+        }
+        id
+        isGm
+        name
+    }
+    canLevelUp
     characterClass {
         ...CharacterClassSummary
     }
-    id
+    classMoves {
+        ...MoveSummary
+    }
+    debilities
+    equipment {
+        count
+        description
+        id
+        isWorn
+        key
+        label
+        tags {
+            key
+            name
+            # @genqlient(pointer: true)
+            quantity
+        }
+        type
+    }
+    # @genqlient(pointer: true)
+    expectedSpellbookSize
+    gold
     hitPoints
+    id
+    isDying
     level
+    load
     looks {
         ...LookSummary
     }
     maxHitPoints
+    maxLoad
+    # @genqlient(pointer: true)
+    maxPreparedSpellLevels
     name
+    # @genqlient(pointer: true)
+    pendingSession {
+        id
+    }
+    preparedSpellLevels
+    preparedSpells {
+        isForgotten
+        spell {
+            key
+        }
+    }
     raceMove {
         ...MoveSummary
     }
+    spellbook {
+        description
+        key
+        level
+        name
+        options
+        tags
+    }
+    viewerIsOwner
+    xp
+    xpToLevel
 }

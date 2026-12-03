@@ -14,6 +14,8 @@ type GetCharacterSheetInput struct {
 
 type GetCharacterSheetOutput = CharacterSummary
 
+var ErrCharacterSheetNotFound = errors.New("character sheet not found")
+
 func (t *tools) getCharacterSheet(ctx context.Context, req *mcpsdk.CallToolRequest, input GetCharacterSheetInput) (
 	*mcpsdk.CallToolResult,
 	*GetCharacterSheetOutput,
@@ -23,17 +25,23 @@ func (t *tools) getCharacterSheet(ctx context.Context, req *mcpsdk.CallToolReque
 		ctx = context.WithValue(ctx, workerHeadersKey{}, req.Extra.Header)
 	}
 
-	result, error := GetCharacterSheet(ctx, *t.graphqlClient, input.CharacterID)
+	result, err := GetCharacterSheet(ctx, *t.graphqlClient, input.CharacterID)
 
-	if error != nil {
-		return nil, nil, error
+	if err != nil {
+		return nil, nil, err
 	}
 
 	if result.Characters.ById == nil {
-		return nil, nil, errors.New("character sheet not found")
+		return nil, nil, ErrCharacterSheetNotFound
 	}
 
-	return nil, &result.Characters.ById.CharacterSummary, nil
+	characterSummary := result.Characters.ById.CharacterSummary
+
+	if characterSummary.Campaign == nil || characterSummary.Campaign.Id != input.CampaignID {
+		return nil, nil, ErrCharacterSheetNotFound
+	}
+
+	return nil, &characterSummary, nil
 }
 
 func (t *tools) registerCharacterTools(server *mcpsdk.Server) error {

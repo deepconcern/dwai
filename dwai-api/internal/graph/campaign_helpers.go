@@ -220,7 +220,8 @@ func (r *Resolver) partyMember(ctx context.Context, character *db.Character) (*m
 	}
 
 	owner, err := loadUser(ctx, character.OwnerID)
-	if err != nil {
+	if err != nil && !errors.Is(err, dataloadgen.ErrNotFound) {
+		fmt.Println("HERE")
 		return nil, err
 	}
 

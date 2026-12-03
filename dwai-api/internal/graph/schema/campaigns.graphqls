@@ -5,7 +5,7 @@ type Campaign {
   "Optional notes about the campaign. Empty when not set."
   description: String!
   "The user who runs the campaign."
-  gm: User!
+  gm: User
   id: ID!
   "The code in the campaign's join link. Only the GM sees it; null for players."
   inviteCode: String
@@ -31,7 +31,7 @@ type PartyMember {
   maxHitPoints: Int!
   name: String!
   "The player who owns the character."
-  owner: User!
+  owner: User
   raceMove: Move!
 }
 

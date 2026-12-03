@@ -1,16 +1,7 @@
 fragment CharacterClassSummary on CharacterClass {
-    advancedMoves2to5 {
-        ...MoveSummary
-    }
-    advancedMoves6to10 {
-        ...MoveSummary
-    }
+    bonds
+    damageDie
+    hpBase
     key
     name
-    raceMoves {
-        ...MoveSummary
-    }
-    startingMoves {
-        ...MoveSummary
-    }
 }

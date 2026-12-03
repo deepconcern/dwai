@@ -188,5 +188,11 @@ func mergeTags(base, overrides []*TagModel) []*TagModel {
 		tagMap[t.Key] = t
 	}
 
-	return slices.Collect(maps.Values(tagMap))
+	tags := make([]*TagModel, 0)
+
+	for _, key := range slices.Sorted(maps.Keys(tagMap)) {
+		tags = append(tags, tagMap[key])
+	}
+
+	return tags
 }

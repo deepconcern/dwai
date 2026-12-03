@@ -103,13 +103,14 @@ Phase 2 is also a way to learn AI development concepts. Which one fits a problem
 
 RAG is not for the static compendium (small enough to put in a cached prompt or answer with a filter query) or for live character state (must be exact and current — read it with a tool).
 
-Agents run as separate processes (e.g. a Claude Agent SDK harness) that connect to the dwai MCP server and authenticate as their own user, so the API's ownership checks apply to them like any other client.
+Workers connect to the DWAI MCP server with a shared worker credential and a request-scoped AI seat assignment. GraphQL validates the assignment and enforces campaign visibility.
 
 ### 9. AI Foundation ← next
 
 - [ ] Claude API client in the API, with the key in env; per-campaign usage/cost logging
-- [ ] A read-only MCP server (official Go SDK, `modelcontextprotocol/go-sdk`) over the compendium and characters, usable from Claude Code/Desktop, as the first slice (moved here from Milestone 7)
-- [ ] A dwai MCP server exposing game actions (read sheet, roll move, post message, look up rules, search the compendium) as tools; agents authenticate as their own user
+- [x] Implement the read-only MCP server and cover monster lookup and search, the party roster, and character sheet access with HTTP acceptance tests. See the [MCP setup](dwai-api/README.md#read-only-mcp-server).
+- [ ] Smoke-test the read-only tools from an external MCP client that supports the worker headers.
+- [ ] A dwai MCP server exposing game actions (read sheet, roll move, post message, look up rules, search the compendium) as tools
 - [ ] Skills: procedural guidance as `SKILL.md` files, loaded on demand (natively via the Agent SDK, or a `load_skill` tool on the Messages API)
 - [ ] Context building: rules summary + campaign state + recent chat, with summarization for long campaigns; prompt caching for the static rules block
 - [ ] Eval harness: replay recorded sessions; deterministic checks against game state (right stat rolled, GM move made on a miss) plus LLM-as-judge for fuzzier qualities

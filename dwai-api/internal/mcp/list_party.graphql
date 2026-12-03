@@ -6,20 +6,23 @@ query ListParty($campaignId: ID!) {
                 alignmentType
                 bondCount
                 characterClass {
-                    ...CharacterClassSummary
+                    name
                 }
                 hitPoints
                 id
                 looks {
-                    ...LookSummary
+                    id
+                    value
                 }
                 maxHitPoints
                 name
+                # @genqlient(pointer: true)
                 owner {
-                    ...UserSummary
+                    __typename
+                    displayName
                 }
                 raceMove {
-                    ...MoveSummary
+                    name
                 }
             }
         }

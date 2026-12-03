@@ -1,5 +1,0 @@
-fragment UserSummary on User {
-    displayName
-    email
-    id
-}

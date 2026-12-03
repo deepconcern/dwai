@@ -70,16 +70,44 @@ container with [testcontainers-go](https://golang.testcontainers.org/) and
 remove it when they finish.
 
 ```sh
-go test -tags integration ./internal/graph/
+go test -tags integration -parallel 4 ./internal/graph/
 
 # A single test, with output
 go test -tags integration -v -run TestCreateCharacter ./internal/graph/
 ```
 
-From the repo root, `make test-integration` runs them too, and `make check`
-includes them. The first run downloads the Postgres image, so it takes longer.
+From the repo root, `make test-integration` runs the GraphQL integration and MCP
+acceptance suites with `-parallel 4`, and `make check` includes both. The first run downloads the Postgres image, so it takes longer.
 
 Each test gets its own fresh database copied from a migrated template, so
-tests can run in parallel without seeing each other's data. If you use gopls,
+tests can run in parallel without seeing each other's data. The databases share the
+PostgreSQL container's connection limit, so the parallelism cap keeps concurrent
+tests from exhausting connection slots. If you use gopls,
 add `-tags=integration` to its `buildFlags` so your editor analyzes these
 files.
+
+
+## Read-only MCP server
+
+With the GraphQL API running, start the MCP server from `dwai-api`:
+
+```sh
+go run ./cmd/mcp
+```
+
+Use a Streamable HTTP client at `http://127.0.0.1:8080/mcp`. Set
+`DWAI_MCP_ADDR` to override the listen address and `DWAI_GRAPHQL_URL` to
+override the default upstream, `http://localhost:5000/graphql`.
+
+On the API server, configure `WORKER_API_KEY_HASH` as the hex-encoded SHA-256
+hash of the worker pool key. Configure the MCP client to send both headers on
+each request:
+
+- `Authorization: Bearer <raw worker pool key>`
+- `X-DWAI-Worker-Assignment: {"campaignId":"<campaign ID>","seat":"gm"}` for an AI GM.
+  For an AI player, use `"seat":"player"` and include `"characterId":"<character ID>"`.
+
+The assignment must refer to an AI-controlled seat in the campaign. The
+server exposes `get_monster`, `search_monsters`, `list_party`, and
+`get_character_sheet`. An assigned player can read their own full sheet,
+and an assigned GM can read full sheets for the party in their campaign.

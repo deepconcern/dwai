@@ -5,38 +5,78 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"github.com/Khan/genqlient/graphql"
 )
+
+// The six core ability scores used for all rolls and derived stats in Dungeon World.
+type Ability string
+
+const (
+	// Charisma (CHA) — used for social manipulation, bard magic, and paladin healing.
+	AbilityCharisma Ability = "CHARISMA"
+	// Constitution (CON) — used for HP calculation and endurance rolls.
+	AbilityConstitution Ability = "CONSTITUTION"
+	// Dexterity (DEX) — used for ranged attacks, agility, and traps.
+	AbilityDexterity Ability = "DEXTERITY"
+	// Intelligence (INT) — used for knowledge checks and arcane magic (Wizard).
+	AbilityIntelligence Ability = "INTELLIGENCE"
+	// Strength (STR) — used for melee attacks and feats of force.
+	AbilityStrength Ability = "STRENGTH"
+	// Wisdom (WIS) — used for perception, divine magic (Cleric), and nature magic (Druid/Ranger).
+	AbilityWisdom Ability = "WISDOM"
+)
+
+var AllAbility = []Ability{
+	AbilityCharisma,
+	AbilityConstitution,
+	AbilityDexterity,
+	AbilityIntelligence,
+	AbilityStrength,
+	AbilityWisdom,
+}
+
+// Whether a bonus applies to the next roll or until it's removed.
+type BonusKind string
+
+const (
+	// Applies to the next roll it fits. The player removes it once used.
+	BonusKindForward BonusKind = "FORWARD"
+	// Applies until the player removes it.
+	BonusKindOngoing BonusKind = "ONGOING"
+)
+
+var AllBonusKind = []BonusKind{
+	BonusKindForward,
+	BonusKindOngoing,
+}
 
 // CharacterClassSummary includes the GraphQL fields of CharacterClass requested by the fragment CharacterClassSummary.
 // The GraphQL type's documentation follows.
 //
 // A playable character class as defined by the Dungeon World ruleset (e.g. Fighter, Wizard).
 type CharacterClassSummary struct {
-	// Advanced moves available at levels 2–10 (the 2–5 list).
-	AdvancedMoves2to5 []CharacterClassSummaryAdvancedMoves2to5Move `json:"advancedMoves2to5"`
-	// Advanced moves available only at levels 6–10.
-	AdvancedMoves6to10 []CharacterClassSummaryAdvancedMoves6to10Move `json:"advancedMoves6to10"`
+	// Example bonds templates.
+	Bonds []string `json:"bonds"`
+	// The die used for damage rolls (e.g. 8 for d8).
+	DamageDie int `json:"damageDie"`
+	// Base hit points before adding Constitution modifier.
+	HpBase int `json:"hpBase"`
 	// Unique key for this class.
 	Key string `json:"key"`
 	// Human-readable class name.
 	Name string `json:"name"`
-	// Moves available when choosing a race for this class.
-	RaceMoves []CharacterClassSummaryRaceMovesMove `json:"raceMoves"`
-	// Moves every character of this class begins with.
-	StartingMoves []CharacterClassSummaryStartingMovesMove `json:"startingMoves"`
 }
 
-// GetAdvancedMoves2to5 returns CharacterClassSummary.AdvancedMoves2to5, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummary) GetAdvancedMoves2to5() []CharacterClassSummaryAdvancedMoves2to5Move {
-	return v.AdvancedMoves2to5
-}
+// GetBonds returns CharacterClassSummary.Bonds, and is useful for accessing the field via an interface.
+func (v *CharacterClassSummary) GetBonds() []string { return v.Bonds }
 
-// GetAdvancedMoves6to10 returns CharacterClassSummary.AdvancedMoves6to10, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummary) GetAdvancedMoves6to10() []CharacterClassSummaryAdvancedMoves6to10Move {
-	return v.AdvancedMoves6to10
-}
+// GetDamageDie returns CharacterClassSummary.DamageDie, and is useful for accessing the field via an interface.
+func (v *CharacterClassSummary) GetDamageDie() int { return v.DamageDie }
+
+// GetHpBase returns CharacterClassSummary.HpBase, and is useful for accessing the field via an interface.
+func (v *CharacterClassSummary) GetHpBase() int { return v.HpBase }
 
 // GetKey returns CharacterClassSummary.Key, and is useful for accessing the field via an interface.
 func (v *CharacterClassSummary) GetKey() string { return v.Key }
@@ -44,600 +84,149 @@ func (v *CharacterClassSummary) GetKey() string { return v.Key }
 // GetName returns CharacterClassSummary.Name, and is useful for accessing the field via an interface.
 func (v *CharacterClassSummary) GetName() string { return v.Name }
 
-// GetRaceMoves returns CharacterClassSummary.RaceMoves, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummary) GetRaceMoves() []CharacterClassSummaryRaceMovesMove {
-	return v.RaceMoves
-}
-
-// GetStartingMoves returns CharacterClassSummary.StartingMoves, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummary) GetStartingMoves() []CharacterClassSummaryStartingMovesMove {
-	return v.StartingMoves
-}
-
-// CharacterClassSummaryAdvancedMoves2to5Move includes the requested fields of the GraphQL type Move.
-// The GraphQL type's documentation follows.
-//
-// An action or ability a character can perform, as defined by the Dungeon World ruleset.
-type CharacterClassSummaryAdvancedMoves2to5Move struct {
-	MoveSummary `json:"-"`
-}
-
-// GetCreationOptions returns CharacterClassSummaryAdvancedMoves2to5Move.CreationOptions, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves2to5Move) GetCreationOptions() []MoveSummaryCreationOptionsCreationOption {
-	return v.MoveSummary.CreationOptions
-}
-
-// GetDescription returns CharacterClassSummaryAdvancedMoves2to5Move.Description, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves2to5Move) GetDescription() string {
-	return v.MoveSummary.Description
-}
-
-// GetKey returns CharacterClassSummaryAdvancedMoves2to5Move.Key, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves2to5Move) GetKey() string { return v.MoveSummary.Key }
-
-// GetName returns CharacterClassSummaryAdvancedMoves2to5Move.Name, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves2to5Move) GetName() string { return v.MoveSummary.Name }
-
-// GetOn10 returns CharacterClassSummaryAdvancedMoves2to5Move.On10, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves2to5Move) GetOn10() string { return v.MoveSummary.On10 }
-
-// GetOn7to9 returns CharacterClassSummaryAdvancedMoves2to5Move.On7to9, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves2to5Move) GetOn7to9() string { return v.MoveSummary.On7to9 }
-
-// GetOnMiss returns CharacterClassSummaryAdvancedMoves2to5Move.OnMiss, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves2to5Move) GetOnMiss() string { return v.MoveSummary.OnMiss }
-
-// GetOptions returns CharacterClassSummaryAdvancedMoves2to5Move.Options, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves2to5Move) GetOptions() []string {
-	return v.MoveSummary.Options
-}
-
-// GetReplacesKey returns CharacterClassSummaryAdvancedMoves2to5Move.ReplacesKey, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves2to5Move) GetReplacesKey() string {
-	return v.MoveSummary.ReplacesKey
-}
-
-// GetRequiresKey returns CharacterClassSummaryAdvancedMoves2to5Move.RequiresKey, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves2to5Move) GetRequiresKey() string {
-	return v.MoveSummary.RequiresKey
-}
-
-// GetRoll returns CharacterClassSummaryAdvancedMoves2to5Move.Roll, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves2to5Move) GetRoll() string { return v.MoveSummary.Roll }
-
-// GetType returns CharacterClassSummaryAdvancedMoves2to5Move.Type, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves2to5Move) GetType() string { return v.MoveSummary.Type }
-
-// GetTrigger returns CharacterClassSummaryAdvancedMoves2to5Move.Trigger, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves2to5Move) GetTrigger() string {
-	return v.MoveSummary.Trigger
-}
-
-func (v *CharacterClassSummaryAdvancedMoves2to5Move) UnmarshalJSON(b []byte) error {
-
-	if string(b) == "null" {
-		return nil
-	}
-
-	var firstPass struct {
-		*CharacterClassSummaryAdvancedMoves2to5Move
-		graphql.NoUnmarshalJSON
-	}
-	firstPass.CharacterClassSummaryAdvancedMoves2to5Move = v
-
-	err := json.Unmarshal(b, &firstPass)
-	if err != nil {
-		return err
-	}
-
-	err = json.Unmarshal(
-		b, &v.MoveSummary)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-type __premarshalCharacterClassSummaryAdvancedMoves2to5Move struct {
-	CreationOptions []MoveSummaryCreationOptionsCreationOption `json:"creationOptions"`
-
-	Description string `json:"description"`
-
-	Key string `json:"key"`
-
-	Name string `json:"name"`
-
-	On10 string `json:"on10"`
-
-	On7to9 string `json:"on7to9"`
-
-	OnMiss string `json:"onMiss"`
-
-	Options []string `json:"options"`
-
-	ReplacesKey string `json:"replacesKey"`
-
-	RequiresKey string `json:"requiresKey"`
-
-	Roll string `json:"roll"`
-
-	Type string `json:"type"`
-
-	Trigger string `json:"trigger"`
-}
-
-func (v *CharacterClassSummaryAdvancedMoves2to5Move) MarshalJSON() ([]byte, error) {
-	premarshaled, err := v.__premarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(premarshaled)
-}
-
-func (v *CharacterClassSummaryAdvancedMoves2to5Move) __premarshalJSON() (*__premarshalCharacterClassSummaryAdvancedMoves2to5Move, error) {
-	var retval __premarshalCharacterClassSummaryAdvancedMoves2to5Move
-
-	retval.CreationOptions = v.MoveSummary.CreationOptions
-	retval.Description = v.MoveSummary.Description
-	retval.Key = v.MoveSummary.Key
-	retval.Name = v.MoveSummary.Name
-	retval.On10 = v.MoveSummary.On10
-	retval.On7to9 = v.MoveSummary.On7to9
-	retval.OnMiss = v.MoveSummary.OnMiss
-	retval.Options = v.MoveSummary.Options
-	retval.ReplacesKey = v.MoveSummary.ReplacesKey
-	retval.RequiresKey = v.MoveSummary.RequiresKey
-	retval.Roll = v.MoveSummary.Roll
-	retval.Type = v.MoveSummary.Type
-	retval.Trigger = v.MoveSummary.Trigger
-	return &retval, nil
-}
-
-// CharacterClassSummaryAdvancedMoves6to10Move includes the requested fields of the GraphQL type Move.
-// The GraphQL type's documentation follows.
-//
-// An action or ability a character can perform, as defined by the Dungeon World ruleset.
-type CharacterClassSummaryAdvancedMoves6to10Move struct {
-	MoveSummary `json:"-"`
-}
-
-// GetCreationOptions returns CharacterClassSummaryAdvancedMoves6to10Move.CreationOptions, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves6to10Move) GetCreationOptions() []MoveSummaryCreationOptionsCreationOption {
-	return v.MoveSummary.CreationOptions
-}
-
-// GetDescription returns CharacterClassSummaryAdvancedMoves6to10Move.Description, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves6to10Move) GetDescription() string {
-	return v.MoveSummary.Description
-}
-
-// GetKey returns CharacterClassSummaryAdvancedMoves6to10Move.Key, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves6to10Move) GetKey() string { return v.MoveSummary.Key }
-
-// GetName returns CharacterClassSummaryAdvancedMoves6to10Move.Name, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves6to10Move) GetName() string { return v.MoveSummary.Name }
-
-// GetOn10 returns CharacterClassSummaryAdvancedMoves6to10Move.On10, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves6to10Move) GetOn10() string { return v.MoveSummary.On10 }
-
-// GetOn7to9 returns CharacterClassSummaryAdvancedMoves6to10Move.On7to9, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves6to10Move) GetOn7to9() string { return v.MoveSummary.On7to9 }
-
-// GetOnMiss returns CharacterClassSummaryAdvancedMoves6to10Move.OnMiss, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves6to10Move) GetOnMiss() string { return v.MoveSummary.OnMiss }
-
-// GetOptions returns CharacterClassSummaryAdvancedMoves6to10Move.Options, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves6to10Move) GetOptions() []string {
-	return v.MoveSummary.Options
-}
-
-// GetReplacesKey returns CharacterClassSummaryAdvancedMoves6to10Move.ReplacesKey, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves6to10Move) GetReplacesKey() string {
-	return v.MoveSummary.ReplacesKey
-}
-
-// GetRequiresKey returns CharacterClassSummaryAdvancedMoves6to10Move.RequiresKey, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves6to10Move) GetRequiresKey() string {
-	return v.MoveSummary.RequiresKey
-}
-
-// GetRoll returns CharacterClassSummaryAdvancedMoves6to10Move.Roll, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves6to10Move) GetRoll() string { return v.MoveSummary.Roll }
-
-// GetType returns CharacterClassSummaryAdvancedMoves6to10Move.Type, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves6to10Move) GetType() string { return v.MoveSummary.Type }
-
-// GetTrigger returns CharacterClassSummaryAdvancedMoves6to10Move.Trigger, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryAdvancedMoves6to10Move) GetTrigger() string {
-	return v.MoveSummary.Trigger
-}
-
-func (v *CharacterClassSummaryAdvancedMoves6to10Move) UnmarshalJSON(b []byte) error {
-
-	if string(b) == "null" {
-		return nil
-	}
-
-	var firstPass struct {
-		*CharacterClassSummaryAdvancedMoves6to10Move
-		graphql.NoUnmarshalJSON
-	}
-	firstPass.CharacterClassSummaryAdvancedMoves6to10Move = v
-
-	err := json.Unmarshal(b, &firstPass)
-	if err != nil {
-		return err
-	}
-
-	err = json.Unmarshal(
-		b, &v.MoveSummary)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-type __premarshalCharacterClassSummaryAdvancedMoves6to10Move struct {
-	CreationOptions []MoveSummaryCreationOptionsCreationOption `json:"creationOptions"`
-
-	Description string `json:"description"`
-
-	Key string `json:"key"`
-
-	Name string `json:"name"`
-
-	On10 string `json:"on10"`
-
-	On7to9 string `json:"on7to9"`
-
-	OnMiss string `json:"onMiss"`
-
-	Options []string `json:"options"`
-
-	ReplacesKey string `json:"replacesKey"`
-
-	RequiresKey string `json:"requiresKey"`
-
-	Roll string `json:"roll"`
-
-	Type string `json:"type"`
-
-	Trigger string `json:"trigger"`
-}
-
-func (v *CharacterClassSummaryAdvancedMoves6to10Move) MarshalJSON() ([]byte, error) {
-	premarshaled, err := v.__premarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(premarshaled)
-}
-
-func (v *CharacterClassSummaryAdvancedMoves6to10Move) __premarshalJSON() (*__premarshalCharacterClassSummaryAdvancedMoves6to10Move, error) {
-	var retval __premarshalCharacterClassSummaryAdvancedMoves6to10Move
-
-	retval.CreationOptions = v.MoveSummary.CreationOptions
-	retval.Description = v.MoveSummary.Description
-	retval.Key = v.MoveSummary.Key
-	retval.Name = v.MoveSummary.Name
-	retval.On10 = v.MoveSummary.On10
-	retval.On7to9 = v.MoveSummary.On7to9
-	retval.OnMiss = v.MoveSummary.OnMiss
-	retval.Options = v.MoveSummary.Options
-	retval.ReplacesKey = v.MoveSummary.ReplacesKey
-	retval.RequiresKey = v.MoveSummary.RequiresKey
-	retval.Roll = v.MoveSummary.Roll
-	retval.Type = v.MoveSummary.Type
-	retval.Trigger = v.MoveSummary.Trigger
-	return &retval, nil
-}
-
-// CharacterClassSummaryRaceMovesMove includes the requested fields of the GraphQL type Move.
-// The GraphQL type's documentation follows.
-//
-// An action or ability a character can perform, as defined by the Dungeon World ruleset.
-type CharacterClassSummaryRaceMovesMove struct {
-	MoveSummary `json:"-"`
-}
-
-// GetCreationOptions returns CharacterClassSummaryRaceMovesMove.CreationOptions, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryRaceMovesMove) GetCreationOptions() []MoveSummaryCreationOptionsCreationOption {
-	return v.MoveSummary.CreationOptions
-}
-
-// GetDescription returns CharacterClassSummaryRaceMovesMove.Description, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryRaceMovesMove) GetDescription() string {
-	return v.MoveSummary.Description
-}
-
-// GetKey returns CharacterClassSummaryRaceMovesMove.Key, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryRaceMovesMove) GetKey() string { return v.MoveSummary.Key }
-
-// GetName returns CharacterClassSummaryRaceMovesMove.Name, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryRaceMovesMove) GetName() string { return v.MoveSummary.Name }
-
-// GetOn10 returns CharacterClassSummaryRaceMovesMove.On10, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryRaceMovesMove) GetOn10() string { return v.MoveSummary.On10 }
-
-// GetOn7to9 returns CharacterClassSummaryRaceMovesMove.On7to9, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryRaceMovesMove) GetOn7to9() string { return v.MoveSummary.On7to9 }
-
-// GetOnMiss returns CharacterClassSummaryRaceMovesMove.OnMiss, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryRaceMovesMove) GetOnMiss() string { return v.MoveSummary.OnMiss }
-
-// GetOptions returns CharacterClassSummaryRaceMovesMove.Options, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryRaceMovesMove) GetOptions() []string { return v.MoveSummary.Options }
-
-// GetReplacesKey returns CharacterClassSummaryRaceMovesMove.ReplacesKey, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryRaceMovesMove) GetReplacesKey() string {
-	return v.MoveSummary.ReplacesKey
-}
-
-// GetRequiresKey returns CharacterClassSummaryRaceMovesMove.RequiresKey, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryRaceMovesMove) GetRequiresKey() string {
-	return v.MoveSummary.RequiresKey
-}
-
-// GetRoll returns CharacterClassSummaryRaceMovesMove.Roll, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryRaceMovesMove) GetRoll() string { return v.MoveSummary.Roll }
-
-// GetType returns CharacterClassSummaryRaceMovesMove.Type, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryRaceMovesMove) GetType() string { return v.MoveSummary.Type }
-
-// GetTrigger returns CharacterClassSummaryRaceMovesMove.Trigger, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryRaceMovesMove) GetTrigger() string { return v.MoveSummary.Trigger }
-
-func (v *CharacterClassSummaryRaceMovesMove) UnmarshalJSON(b []byte) error {
-
-	if string(b) == "null" {
-		return nil
-	}
-
-	var firstPass struct {
-		*CharacterClassSummaryRaceMovesMove
-		graphql.NoUnmarshalJSON
-	}
-	firstPass.CharacterClassSummaryRaceMovesMove = v
-
-	err := json.Unmarshal(b, &firstPass)
-	if err != nil {
-		return err
-	}
-
-	err = json.Unmarshal(
-		b, &v.MoveSummary)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-type __premarshalCharacterClassSummaryRaceMovesMove struct {
-	CreationOptions []MoveSummaryCreationOptionsCreationOption `json:"creationOptions"`
-
-	Description string `json:"description"`
-
-	Key string `json:"key"`
-
-	Name string `json:"name"`
-
-	On10 string `json:"on10"`
-
-	On7to9 string `json:"on7to9"`
-
-	OnMiss string `json:"onMiss"`
-
-	Options []string `json:"options"`
-
-	ReplacesKey string `json:"replacesKey"`
-
-	RequiresKey string `json:"requiresKey"`
-
-	Roll string `json:"roll"`
-
-	Type string `json:"type"`
-
-	Trigger string `json:"trigger"`
-}
-
-func (v *CharacterClassSummaryRaceMovesMove) MarshalJSON() ([]byte, error) {
-	premarshaled, err := v.__premarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(premarshaled)
-}
-
-func (v *CharacterClassSummaryRaceMovesMove) __premarshalJSON() (*__premarshalCharacterClassSummaryRaceMovesMove, error) {
-	var retval __premarshalCharacterClassSummaryRaceMovesMove
-
-	retval.CreationOptions = v.MoveSummary.CreationOptions
-	retval.Description = v.MoveSummary.Description
-	retval.Key = v.MoveSummary.Key
-	retval.Name = v.MoveSummary.Name
-	retval.On10 = v.MoveSummary.On10
-	retval.On7to9 = v.MoveSummary.On7to9
-	retval.OnMiss = v.MoveSummary.OnMiss
-	retval.Options = v.MoveSummary.Options
-	retval.ReplacesKey = v.MoveSummary.ReplacesKey
-	retval.RequiresKey = v.MoveSummary.RequiresKey
-	retval.Roll = v.MoveSummary.Roll
-	retval.Type = v.MoveSummary.Type
-	retval.Trigger = v.MoveSummary.Trigger
-	return &retval, nil
-}
-
-// CharacterClassSummaryStartingMovesMove includes the requested fields of the GraphQL type Move.
-// The GraphQL type's documentation follows.
-//
-// An action or ability a character can perform, as defined by the Dungeon World ruleset.
-type CharacterClassSummaryStartingMovesMove struct {
-	MoveSummary `json:"-"`
-}
-
-// GetCreationOptions returns CharacterClassSummaryStartingMovesMove.CreationOptions, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryStartingMovesMove) GetCreationOptions() []MoveSummaryCreationOptionsCreationOption {
-	return v.MoveSummary.CreationOptions
-}
-
-// GetDescription returns CharacterClassSummaryStartingMovesMove.Description, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryStartingMovesMove) GetDescription() string {
-	return v.MoveSummary.Description
-}
-
-// GetKey returns CharacterClassSummaryStartingMovesMove.Key, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryStartingMovesMove) GetKey() string { return v.MoveSummary.Key }
-
-// GetName returns CharacterClassSummaryStartingMovesMove.Name, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryStartingMovesMove) GetName() string { return v.MoveSummary.Name }
-
-// GetOn10 returns CharacterClassSummaryStartingMovesMove.On10, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryStartingMovesMove) GetOn10() string { return v.MoveSummary.On10 }
-
-// GetOn7to9 returns CharacterClassSummaryStartingMovesMove.On7to9, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryStartingMovesMove) GetOn7to9() string { return v.MoveSummary.On7to9 }
-
-// GetOnMiss returns CharacterClassSummaryStartingMovesMove.OnMiss, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryStartingMovesMove) GetOnMiss() string { return v.MoveSummary.OnMiss }
-
-// GetOptions returns CharacterClassSummaryStartingMovesMove.Options, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryStartingMovesMove) GetOptions() []string { return v.MoveSummary.Options }
-
-// GetReplacesKey returns CharacterClassSummaryStartingMovesMove.ReplacesKey, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryStartingMovesMove) GetReplacesKey() string {
-	return v.MoveSummary.ReplacesKey
-}
-
-// GetRequiresKey returns CharacterClassSummaryStartingMovesMove.RequiresKey, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryStartingMovesMove) GetRequiresKey() string {
-	return v.MoveSummary.RequiresKey
-}
-
-// GetRoll returns CharacterClassSummaryStartingMovesMove.Roll, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryStartingMovesMove) GetRoll() string { return v.MoveSummary.Roll }
-
-// GetType returns CharacterClassSummaryStartingMovesMove.Type, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryStartingMovesMove) GetType() string { return v.MoveSummary.Type }
-
-// GetTrigger returns CharacterClassSummaryStartingMovesMove.Trigger, and is useful for accessing the field via an interface.
-func (v *CharacterClassSummaryStartingMovesMove) GetTrigger() string { return v.MoveSummary.Trigger }
-
-func (v *CharacterClassSummaryStartingMovesMove) UnmarshalJSON(b []byte) error {
-
-	if string(b) == "null" {
-		return nil
-	}
-
-	var firstPass struct {
-		*CharacterClassSummaryStartingMovesMove
-		graphql.NoUnmarshalJSON
-	}
-	firstPass.CharacterClassSummaryStartingMovesMove = v
-
-	err := json.Unmarshal(b, &firstPass)
-	if err != nil {
-		return err
-	}
-
-	err = json.Unmarshal(
-		b, &v.MoveSummary)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-type __premarshalCharacterClassSummaryStartingMovesMove struct {
-	CreationOptions []MoveSummaryCreationOptionsCreationOption `json:"creationOptions"`
-
-	Description string `json:"description"`
-
-	Key string `json:"key"`
-
-	Name string `json:"name"`
-
-	On10 string `json:"on10"`
-
-	On7to9 string `json:"on7to9"`
-
-	OnMiss string `json:"onMiss"`
-
-	Options []string `json:"options"`
-
-	ReplacesKey string `json:"replacesKey"`
-
-	RequiresKey string `json:"requiresKey"`
-
-	Roll string `json:"roll"`
-
-	Type string `json:"type"`
-
-	Trigger string `json:"trigger"`
-}
-
-func (v *CharacterClassSummaryStartingMovesMove) MarshalJSON() ([]byte, error) {
-	premarshaled, err := v.__premarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(premarshaled)
-}
-
-func (v *CharacterClassSummaryStartingMovesMove) __premarshalJSON() (*__premarshalCharacterClassSummaryStartingMovesMove, error) {
-	var retval __premarshalCharacterClassSummaryStartingMovesMove
-
-	retval.CreationOptions = v.MoveSummary.CreationOptions
-	retval.Description = v.MoveSummary.Description
-	retval.Key = v.MoveSummary.Key
-	retval.Name = v.MoveSummary.Name
-	retval.On10 = v.MoveSummary.On10
-	retval.On7to9 = v.MoveSummary.On7to9
-	retval.OnMiss = v.MoveSummary.OnMiss
-	retval.Options = v.MoveSummary.Options
-	retval.ReplacesKey = v.MoveSummary.ReplacesKey
-	retval.RequiresKey = v.MoveSummary.RequiresKey
-	retval.Roll = v.MoveSummary.Roll
-	retval.Type = v.MoveSummary.Type
-	retval.Trigger = v.MoveSummary.Trigger
-	return &retval, nil
-}
-
 // CharacterSummary includes the GraphQL fields of Character requested by the fragment CharacterSummary.
 // The GraphQL type's documentation follows.
 //
 // A player character in the game.
 type CharacterSummary struct {
+	// The character's six core ability scores, one for each ability.
+	Abilities []CharacterSummaryAbilitiesAbilityScore `json:"abilities"`
+	// Advanced moves the character has taken, in the order taken. A move that was replaced is gone.
+	AdvancedMoves []CharacterSummaryAdvancedMovesMove `json:"advancedMoves"`
+	// The description of the alignment ethos.
+	AlignmentDescription string `json:"alignmentDescription"`
+	// The alignment type (e.g. 'Good', 'Neutral', 'Evil').
+	AlignmentType string `json:"alignmentType"`
+	// Total armor: the best worn armor, plus armor bonuses from worn armor and shields. Subtracted from damage taken.
+	Armor int `json:"armor"`
+	// Advanced moves the character may choose at their next level up: from the 2–5 list, or either list at level 6+, respecting requires and replaces.
+	AvailableAdvancedMoves []CharacterSummaryAvailableAdvancedMovesMove `json:"availableAdvancedMoves"`
+	// Active (unresolved) bonds, oldest first.
+	Bonds []CharacterSummaryBondsBond `json:"bonds"`
+	// Bonuses the player can add to rolls, oldest first.
+	Bonuses []CharacterSummaryBonusesBonus `json:"bonuses"`
+	// The campaign the character is in, if any.
+	Campaign *CharacterSummaryCampaign `json:"campaign"`
+	// Whether the character has the XP to level up and isn't at the maximum level.
+	CanLevelUp bool `json:"canLevelUp"`
 	// The character's class (e.g. Fighter, Wizard).
 	CharacterClass CharacterSummaryCharacterClass `json:"characterClass"`
-	// Unique identifier for the character.
-	Id string `json:"id"`
+	// Moves available to the character based on their class and choices
+	ClassMoves []CharacterSummaryClassMovesMove `json:"classMoves"`
+	// Active debilities. Each gives -1 to its stat's modifier; the API's modifier values don't include it.
+	Debilities []Debility `json:"debilities"`
+	// Items owned by the character.
+	Equipment []CharacterSummaryEquipmentItem `json:"equipment"`
+	// How many leveled spells a Wizard's spellbook should hold (3 + 1 per level gained). Null for other classes.
+	ExpectedSpellbookSize *int `json:"expectedSpellbookSize"`
+	// Coins the character is carrying, tracked separately from equipment.
+	Gold int `json:"gold"`
 	// The character's current HP.
 	HitPoints int `json:"hitPoints"`
+	// Unique identifier for the character.
+	Id string `json:"id"`
+	// Whether the character is at 0 HP and must make the Last Breath move.
+	IsDying bool `json:"isDying"`
 	// The character's level, from 1 to 10.
 	Level int `json:"level"`
+	// Total weight carried: each item's weight times its count.
+	Load int `json:"load"`
 	// The character's appearance choices, one per look type.
 	Looks []CharacterSummaryLooksLook `json:"looks"`
 	// Maximum HP: the class's base HP plus the Constitution score.
 	MaxHitPoints int `json:"maxHitPoints"`
+	// Maximum load before encumbrance: the class's base load plus the Strength modifier.
+	MaxLoad int `json:"maxLoad"`
+	// The most spell levels the character can have prepared: level + 1. Null for classes that don't cast spells.
+	MaxPreparedSpellLevels *int `json:"maxPreparedSpellLevels"`
 	// The character's name.
 	Name string `json:"name"`
+	// The campaign's latest End of Session, while this character hasn't reported on it.
+	PendingSession *CharacterSummaryPendingSessionCampaignSession `json:"pendingSession"`
+	// Total level of the prepared spells (cantrips and rotes count 0).
+	PreparedSpellLevels int `json:"preparedSpellLevels"`
+	// Prepared leveled spells. Cantrips and rotes are always prepared and aren't listed.
+	PreparedSpells []CharacterSummaryPreparedSpellsPreparedSpell `json:"preparedSpells"`
 	// The character's race move.
 	RaceMove CharacterSummaryRaceMove `json:"raceMove"`
+	// Leveled spells in a Wizard's spellbook. Empty for other classes.
+	Spellbook []CharacterSummarySpellbookSpell `json:"spellbook"`
+	// Whether the logged-in user owns the character. False for a GM viewing a player's sheet, which is read-only except for HP and XP.
+	ViewerIsOwner bool `json:"viewerIsOwner"`
+	// Experience points toward the next level.
+	Xp int `json:"xp"`
+	// XP needed to level up: the current level + 7.
+	XpToLevel int `json:"xpToLevel"`
 }
+
+// GetAbilities returns CharacterSummary.Abilities, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetAbilities() []CharacterSummaryAbilitiesAbilityScore { return v.Abilities }
+
+// GetAdvancedMoves returns CharacterSummary.AdvancedMoves, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetAdvancedMoves() []CharacterSummaryAdvancedMovesMove {
+	return v.AdvancedMoves
+}
+
+// GetAlignmentDescription returns CharacterSummary.AlignmentDescription, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetAlignmentDescription() string { return v.AlignmentDescription }
+
+// GetAlignmentType returns CharacterSummary.AlignmentType, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetAlignmentType() string { return v.AlignmentType }
+
+// GetArmor returns CharacterSummary.Armor, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetArmor() int { return v.Armor }
+
+// GetAvailableAdvancedMoves returns CharacterSummary.AvailableAdvancedMoves, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetAvailableAdvancedMoves() []CharacterSummaryAvailableAdvancedMovesMove {
+	return v.AvailableAdvancedMoves
+}
+
+// GetBonds returns CharacterSummary.Bonds, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetBonds() []CharacterSummaryBondsBond { return v.Bonds }
+
+// GetBonuses returns CharacterSummary.Bonuses, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetBonuses() []CharacterSummaryBonusesBonus { return v.Bonuses }
+
+// GetCampaign returns CharacterSummary.Campaign, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetCampaign() *CharacterSummaryCampaign { return v.Campaign }
+
+// GetCanLevelUp returns CharacterSummary.CanLevelUp, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetCanLevelUp() bool { return v.CanLevelUp }
 
 // GetCharacterClass returns CharacterSummary.CharacterClass, and is useful for accessing the field via an interface.
 func (v *CharacterSummary) GetCharacterClass() CharacterSummaryCharacterClass {
 	return v.CharacterClass
 }
 
-// GetId returns CharacterSummary.Id, and is useful for accessing the field via an interface.
-func (v *CharacterSummary) GetId() string { return v.Id }
+// GetClassMoves returns CharacterSummary.ClassMoves, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetClassMoves() []CharacterSummaryClassMovesMove { return v.ClassMoves }
+
+// GetDebilities returns CharacterSummary.Debilities, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetDebilities() []Debility { return v.Debilities }
+
+// GetEquipment returns CharacterSummary.Equipment, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetEquipment() []CharacterSummaryEquipmentItem { return v.Equipment }
+
+// GetExpectedSpellbookSize returns CharacterSummary.ExpectedSpellbookSize, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetExpectedSpellbookSize() *int { return v.ExpectedSpellbookSize }
+
+// GetGold returns CharacterSummary.Gold, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetGold() int { return v.Gold }
 
 // GetHitPoints returns CharacterSummary.HitPoints, and is useful for accessing the field via an interface.
 func (v *CharacterSummary) GetHitPoints() int { return v.HitPoints }
 
+// GetId returns CharacterSummary.Id, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetId() string { return v.Id }
+
+// GetIsDying returns CharacterSummary.IsDying, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetIsDying() bool { return v.IsDying }
+
 // GetLevel returns CharacterSummary.Level, and is useful for accessing the field via an interface.
 func (v *CharacterSummary) GetLevel() int { return v.Level }
+
+// GetLoad returns CharacterSummary.Load, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetLoad() int { return v.Load }
 
 // GetLooks returns CharacterSummary.Looks, and is useful for accessing the field via an interface.
 func (v *CharacterSummary) GetLooks() []CharacterSummaryLooksLook { return v.Looks }
@@ -645,11 +234,443 @@ func (v *CharacterSummary) GetLooks() []CharacterSummaryLooksLook { return v.Loo
 // GetMaxHitPoints returns CharacterSummary.MaxHitPoints, and is useful for accessing the field via an interface.
 func (v *CharacterSummary) GetMaxHitPoints() int { return v.MaxHitPoints }
 
+// GetMaxLoad returns CharacterSummary.MaxLoad, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetMaxLoad() int { return v.MaxLoad }
+
+// GetMaxPreparedSpellLevels returns CharacterSummary.MaxPreparedSpellLevels, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetMaxPreparedSpellLevels() *int { return v.MaxPreparedSpellLevels }
+
 // GetName returns CharacterSummary.Name, and is useful for accessing the field via an interface.
 func (v *CharacterSummary) GetName() string { return v.Name }
 
+// GetPendingSession returns CharacterSummary.PendingSession, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetPendingSession() *CharacterSummaryPendingSessionCampaignSession {
+	return v.PendingSession
+}
+
+// GetPreparedSpellLevels returns CharacterSummary.PreparedSpellLevels, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetPreparedSpellLevels() int { return v.PreparedSpellLevels }
+
+// GetPreparedSpells returns CharacterSummary.PreparedSpells, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetPreparedSpells() []CharacterSummaryPreparedSpellsPreparedSpell {
+	return v.PreparedSpells
+}
+
 // GetRaceMove returns CharacterSummary.RaceMove, and is useful for accessing the field via an interface.
 func (v *CharacterSummary) GetRaceMove() CharacterSummaryRaceMove { return v.RaceMove }
+
+// GetSpellbook returns CharacterSummary.Spellbook, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetSpellbook() []CharacterSummarySpellbookSpell { return v.Spellbook }
+
+// GetViewerIsOwner returns CharacterSummary.ViewerIsOwner, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetViewerIsOwner() bool { return v.ViewerIsOwner }
+
+// GetXp returns CharacterSummary.Xp, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetXp() int { return v.Xp }
+
+// GetXpToLevel returns CharacterSummary.XpToLevel, and is useful for accessing the field via an interface.
+func (v *CharacterSummary) GetXpToLevel() int { return v.XpToLevel }
+
+// CharacterSummaryAbilitiesAbilityScore includes the requested fields of the GraphQL type AbilityScore.
+// The GraphQL type's documentation follows.
+//
+// A type representing a character's ability score, including the base score and the derived modifier.
+type CharacterSummaryAbilitiesAbilityScore struct {
+	// The ability this score belongs to.
+	Ability Ability `json:"ability"`
+	// The numeric modifier to use when rolling.
+	Modifier int `json:"modifier"`
+	// The numeric score for this ability.
+	Score int `json:"score"`
+}
+
+// GetAbility returns CharacterSummaryAbilitiesAbilityScore.Ability, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAbilitiesAbilityScore) GetAbility() Ability { return v.Ability }
+
+// GetModifier returns CharacterSummaryAbilitiesAbilityScore.Modifier, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAbilitiesAbilityScore) GetModifier() int { return v.Modifier }
+
+// GetScore returns CharacterSummaryAbilitiesAbilityScore.Score, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAbilitiesAbilityScore) GetScore() int { return v.Score }
+
+// CharacterSummaryAdvancedMovesMove includes the requested fields of the GraphQL type Move.
+// The GraphQL type's documentation follows.
+//
+// An action or ability a character can perform, as defined by the Dungeon World ruleset.
+type CharacterSummaryAdvancedMovesMove struct {
+	MoveSummary `json:"-"`
+}
+
+// GetCreationOptions returns CharacterSummaryAdvancedMovesMove.CreationOptions, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAdvancedMovesMove) GetCreationOptions() []MoveSummaryCreationOptionsCreationOption {
+	return v.MoveSummary.CreationOptions
+}
+
+// GetDescription returns CharacterSummaryAdvancedMovesMove.Description, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAdvancedMovesMove) GetDescription() *string {
+	return v.MoveSummary.Description
+}
+
+// GetKey returns CharacterSummaryAdvancedMovesMove.Key, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAdvancedMovesMove) GetKey() string { return v.MoveSummary.Key }
+
+// GetName returns CharacterSummaryAdvancedMovesMove.Name, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAdvancedMovesMove) GetName() string { return v.MoveSummary.Name }
+
+// GetOn10 returns CharacterSummaryAdvancedMovesMove.On10, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAdvancedMovesMove) GetOn10() *string { return v.MoveSummary.On10 }
+
+// GetOn7to9 returns CharacterSummaryAdvancedMovesMove.On7to9, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAdvancedMovesMove) GetOn7to9() *string { return v.MoveSummary.On7to9 }
+
+// GetOnMiss returns CharacterSummaryAdvancedMovesMove.OnMiss, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAdvancedMovesMove) GetOnMiss() *string { return v.MoveSummary.OnMiss }
+
+// GetOptions returns CharacterSummaryAdvancedMovesMove.Options, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAdvancedMovesMove) GetOptions() []string { return v.MoveSummary.Options }
+
+// GetReplacesKey returns CharacterSummaryAdvancedMovesMove.ReplacesKey, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAdvancedMovesMove) GetReplacesKey() *string {
+	return v.MoveSummary.ReplacesKey
+}
+
+// GetRequiresKey returns CharacterSummaryAdvancedMovesMove.RequiresKey, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAdvancedMovesMove) GetRequiresKey() *string {
+	return v.MoveSummary.RequiresKey
+}
+
+// GetRoll returns CharacterSummaryAdvancedMovesMove.Roll, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAdvancedMovesMove) GetRoll() *string { return v.MoveSummary.Roll }
+
+// GetType returns CharacterSummaryAdvancedMovesMove.Type, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAdvancedMovesMove) GetType() string { return v.MoveSummary.Type }
+
+// GetTrigger returns CharacterSummaryAdvancedMovesMove.Trigger, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAdvancedMovesMove) GetTrigger() *string { return v.MoveSummary.Trigger }
+
+func (v *CharacterSummaryAdvancedMovesMove) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*CharacterSummaryAdvancedMovesMove
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.CharacterSummaryAdvancedMovesMove = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.MoveSummary)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalCharacterSummaryAdvancedMovesMove struct {
+	CreationOptions []MoveSummaryCreationOptionsCreationOption `json:"creationOptions"`
+
+	Description *string `json:"description"`
+
+	Key string `json:"key"`
+
+	Name string `json:"name"`
+
+	On10 *string `json:"on10"`
+
+	On7to9 *string `json:"on7to9"`
+
+	OnMiss *string `json:"onMiss"`
+
+	Options []string `json:"options"`
+
+	ReplacesKey *string `json:"replacesKey"`
+
+	RequiresKey *string `json:"requiresKey"`
+
+	Roll *string `json:"roll"`
+
+	Type string `json:"type"`
+
+	Trigger *string `json:"trigger"`
+}
+
+func (v *CharacterSummaryAdvancedMovesMove) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *CharacterSummaryAdvancedMovesMove) __premarshalJSON() (*__premarshalCharacterSummaryAdvancedMovesMove, error) {
+	var retval __premarshalCharacterSummaryAdvancedMovesMove
+
+	retval.CreationOptions = v.MoveSummary.CreationOptions
+	retval.Description = v.MoveSummary.Description
+	retval.Key = v.MoveSummary.Key
+	retval.Name = v.MoveSummary.Name
+	retval.On10 = v.MoveSummary.On10
+	retval.On7to9 = v.MoveSummary.On7to9
+	retval.OnMiss = v.MoveSummary.OnMiss
+	retval.Options = v.MoveSummary.Options
+	retval.ReplacesKey = v.MoveSummary.ReplacesKey
+	retval.RequiresKey = v.MoveSummary.RequiresKey
+	retval.Roll = v.MoveSummary.Roll
+	retval.Type = v.MoveSummary.Type
+	retval.Trigger = v.MoveSummary.Trigger
+	return &retval, nil
+}
+
+// CharacterSummaryAvailableAdvancedMovesMove includes the requested fields of the GraphQL type Move.
+// The GraphQL type's documentation follows.
+//
+// An action or ability a character can perform, as defined by the Dungeon World ruleset.
+type CharacterSummaryAvailableAdvancedMovesMove struct {
+	MoveSummary `json:"-"`
+}
+
+// GetCreationOptions returns CharacterSummaryAvailableAdvancedMovesMove.CreationOptions, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAvailableAdvancedMovesMove) GetCreationOptions() []MoveSummaryCreationOptionsCreationOption {
+	return v.MoveSummary.CreationOptions
+}
+
+// GetDescription returns CharacterSummaryAvailableAdvancedMovesMove.Description, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAvailableAdvancedMovesMove) GetDescription() *string {
+	return v.MoveSummary.Description
+}
+
+// GetKey returns CharacterSummaryAvailableAdvancedMovesMove.Key, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAvailableAdvancedMovesMove) GetKey() string { return v.MoveSummary.Key }
+
+// GetName returns CharacterSummaryAvailableAdvancedMovesMove.Name, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAvailableAdvancedMovesMove) GetName() string { return v.MoveSummary.Name }
+
+// GetOn10 returns CharacterSummaryAvailableAdvancedMovesMove.On10, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAvailableAdvancedMovesMove) GetOn10() *string { return v.MoveSummary.On10 }
+
+// GetOn7to9 returns CharacterSummaryAvailableAdvancedMovesMove.On7to9, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAvailableAdvancedMovesMove) GetOn7to9() *string { return v.MoveSummary.On7to9 }
+
+// GetOnMiss returns CharacterSummaryAvailableAdvancedMovesMove.OnMiss, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAvailableAdvancedMovesMove) GetOnMiss() *string { return v.MoveSummary.OnMiss }
+
+// GetOptions returns CharacterSummaryAvailableAdvancedMovesMove.Options, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAvailableAdvancedMovesMove) GetOptions() []string {
+	return v.MoveSummary.Options
+}
+
+// GetReplacesKey returns CharacterSummaryAvailableAdvancedMovesMove.ReplacesKey, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAvailableAdvancedMovesMove) GetReplacesKey() *string {
+	return v.MoveSummary.ReplacesKey
+}
+
+// GetRequiresKey returns CharacterSummaryAvailableAdvancedMovesMove.RequiresKey, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAvailableAdvancedMovesMove) GetRequiresKey() *string {
+	return v.MoveSummary.RequiresKey
+}
+
+// GetRoll returns CharacterSummaryAvailableAdvancedMovesMove.Roll, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAvailableAdvancedMovesMove) GetRoll() *string { return v.MoveSummary.Roll }
+
+// GetType returns CharacterSummaryAvailableAdvancedMovesMove.Type, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAvailableAdvancedMovesMove) GetType() string { return v.MoveSummary.Type }
+
+// GetTrigger returns CharacterSummaryAvailableAdvancedMovesMove.Trigger, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryAvailableAdvancedMovesMove) GetTrigger() *string {
+	return v.MoveSummary.Trigger
+}
+
+func (v *CharacterSummaryAvailableAdvancedMovesMove) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*CharacterSummaryAvailableAdvancedMovesMove
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.CharacterSummaryAvailableAdvancedMovesMove = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.MoveSummary)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalCharacterSummaryAvailableAdvancedMovesMove struct {
+	CreationOptions []MoveSummaryCreationOptionsCreationOption `json:"creationOptions"`
+
+	Description *string `json:"description"`
+
+	Key string `json:"key"`
+
+	Name string `json:"name"`
+
+	On10 *string `json:"on10"`
+
+	On7to9 *string `json:"on7to9"`
+
+	OnMiss *string `json:"onMiss"`
+
+	Options []string `json:"options"`
+
+	ReplacesKey *string `json:"replacesKey"`
+
+	RequiresKey *string `json:"requiresKey"`
+
+	Roll *string `json:"roll"`
+
+	Type string `json:"type"`
+
+	Trigger *string `json:"trigger"`
+}
+
+func (v *CharacterSummaryAvailableAdvancedMovesMove) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *CharacterSummaryAvailableAdvancedMovesMove) __premarshalJSON() (*__premarshalCharacterSummaryAvailableAdvancedMovesMove, error) {
+	var retval __premarshalCharacterSummaryAvailableAdvancedMovesMove
+
+	retval.CreationOptions = v.MoveSummary.CreationOptions
+	retval.Description = v.MoveSummary.Description
+	retval.Key = v.MoveSummary.Key
+	retval.Name = v.MoveSummary.Name
+	retval.On10 = v.MoveSummary.On10
+	retval.On7to9 = v.MoveSummary.On7to9
+	retval.OnMiss = v.MoveSummary.OnMiss
+	retval.Options = v.MoveSummary.Options
+	retval.ReplacesKey = v.MoveSummary.ReplacesKey
+	retval.RequiresKey = v.MoveSummary.RequiresKey
+	retval.Roll = v.MoveSummary.Roll
+	retval.Type = v.MoveSummary.Type
+	retval.Trigger = v.MoveSummary.Trigger
+	return &retval, nil
+}
+
+// CharacterSummaryBondsBond includes the requested fields of the GraphQL type Bond.
+// The GraphQL type's documentation follows.
+//
+// A bond one character wrote about another character in the same campaign.
+type CharacterSummaryBondsBond struct {
+	Id string `json:"id"`
+	// When the bond was resolved at End of Session. Null while it's active.
+	ResolvedAt time.Time `json:"resolvedAt"`
+	// The character the bond is about.
+	Target CharacterSummaryBondsBondTargetPartyMember `json:"target"`
+	Text   string                                     `json:"text"`
+}
+
+// GetId returns CharacterSummaryBondsBond.Id, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryBondsBond) GetId() string { return v.Id }
+
+// GetResolvedAt returns CharacterSummaryBondsBond.ResolvedAt, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryBondsBond) GetResolvedAt() time.Time { return v.ResolvedAt }
+
+// GetTarget returns CharacterSummaryBondsBond.Target, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryBondsBond) GetTarget() CharacterSummaryBondsBondTargetPartyMember {
+	return v.Target
+}
+
+// GetText returns CharacterSummaryBondsBond.Text, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryBondsBond) GetText() string { return v.Text }
+
+// CharacterSummaryBondsBondTargetPartyMember includes the requested fields of the GraphQL type PartyMember.
+// The GraphQL type's documentation follows.
+//
+// What every campaign member sees of a character: no full sheet.
+type CharacterSummaryBondsBondTargetPartyMember struct {
+	Id string `json:"id"`
+}
+
+// GetId returns CharacterSummaryBondsBondTargetPartyMember.Id, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryBondsBondTargetPartyMember) GetId() string { return v.Id }
+
+// CharacterSummaryBonusesBonus includes the requested fields of the GraphQL type Bonus.
+// The GraphQL type's documentation follows.
+//
+// A bonus the player can add to rolls: +N forward or +N ongoing. The player chooses which apply to each roll.
+type CharacterSummaryBonusesBonus struct {
+	// Positive for a bonus, negative for a penalty.
+	Amount int       `json:"amount"`
+	Id     string    `json:"id"`
+	Kind   BonusKind `json:"kind"`
+	// What it's for, e.g. 'Aid from Lux'.
+	Label string `json:"label"`
+}
+
+// GetAmount returns CharacterSummaryBonusesBonus.Amount, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryBonusesBonus) GetAmount() int { return v.Amount }
+
+// GetId returns CharacterSummaryBonusesBonus.Id, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryBonusesBonus) GetId() string { return v.Id }
+
+// GetKind returns CharacterSummaryBonusesBonus.Kind, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryBonusesBonus) GetKind() BonusKind { return v.Kind }
+
+// GetLabel returns CharacterSummaryBonusesBonus.Label, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryBonusesBonus) GetLabel() string { return v.Label }
+
+// CharacterSummaryCampaign includes the requested fields of the GraphQL type Campaign.
+// The GraphQL type's documentation follows.
+//
+// A campaign: a GM and the players' characters.
+type CharacterSummaryCampaign struct {
+	// The characters in the campaign, oldest first.
+	Characters []CharacterSummaryCampaignCharactersPartyMember `json:"characters"`
+	Id         string                                          `json:"id"`
+	// Whether the logged-in user is the GM.
+	IsGm bool   `json:"isGm"`
+	Name string `json:"name"`
+}
+
+// GetCharacters returns CharacterSummaryCampaign.Characters, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryCampaign) GetCharacters() []CharacterSummaryCampaignCharactersPartyMember {
+	return v.Characters
+}
+
+// GetId returns CharacterSummaryCampaign.Id, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryCampaign) GetId() string { return v.Id }
+
+// GetIsGm returns CharacterSummaryCampaign.IsGm, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryCampaign) GetIsGm() bool { return v.IsGm }
+
+// GetName returns CharacterSummaryCampaign.Name, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryCampaign) GetName() string { return v.Name }
+
+// CharacterSummaryCampaignCharactersPartyMember includes the requested fields of the GraphQL type PartyMember.
+// The GraphQL type's documentation follows.
+//
+// What every campaign member sees of a character: no full sheet.
+type CharacterSummaryCampaignCharactersPartyMember struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// GetId returns CharacterSummaryCampaignCharactersPartyMember.Id, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryCampaignCharactersPartyMember) GetId() string { return v.Id }
+
+// GetName returns CharacterSummaryCampaignCharactersPartyMember.Name, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryCampaignCharactersPartyMember) GetName() string { return v.Name }
 
 // CharacterSummaryCharacterClass includes the requested fields of the GraphQL type CharacterClass.
 // The GraphQL type's documentation follows.
@@ -659,31 +680,20 @@ type CharacterSummaryCharacterClass struct {
 	CharacterClassSummary `json:"-"`
 }
 
-// GetAdvancedMoves2to5 returns CharacterSummaryCharacterClass.AdvancedMoves2to5, and is useful for accessing the field via an interface.
-func (v *CharacterSummaryCharacterClass) GetAdvancedMoves2to5() []CharacterClassSummaryAdvancedMoves2to5Move {
-	return v.CharacterClassSummary.AdvancedMoves2to5
-}
+// GetBonds returns CharacterSummaryCharacterClass.Bonds, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryCharacterClass) GetBonds() []string { return v.CharacterClassSummary.Bonds }
 
-// GetAdvancedMoves6to10 returns CharacterSummaryCharacterClass.AdvancedMoves6to10, and is useful for accessing the field via an interface.
-func (v *CharacterSummaryCharacterClass) GetAdvancedMoves6to10() []CharacterClassSummaryAdvancedMoves6to10Move {
-	return v.CharacterClassSummary.AdvancedMoves6to10
-}
+// GetDamageDie returns CharacterSummaryCharacterClass.DamageDie, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryCharacterClass) GetDamageDie() int { return v.CharacterClassSummary.DamageDie }
+
+// GetHpBase returns CharacterSummaryCharacterClass.HpBase, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryCharacterClass) GetHpBase() int { return v.CharacterClassSummary.HpBase }
 
 // GetKey returns CharacterSummaryCharacterClass.Key, and is useful for accessing the field via an interface.
 func (v *CharacterSummaryCharacterClass) GetKey() string { return v.CharacterClassSummary.Key }
 
 // GetName returns CharacterSummaryCharacterClass.Name, and is useful for accessing the field via an interface.
 func (v *CharacterSummaryCharacterClass) GetName() string { return v.CharacterClassSummary.Name }
-
-// GetRaceMoves returns CharacterSummaryCharacterClass.RaceMoves, and is useful for accessing the field via an interface.
-func (v *CharacterSummaryCharacterClass) GetRaceMoves() []CharacterClassSummaryRaceMovesMove {
-	return v.CharacterClassSummary.RaceMoves
-}
-
-// GetStartingMoves returns CharacterSummaryCharacterClass.StartingMoves, and is useful for accessing the field via an interface.
-func (v *CharacterSummaryCharacterClass) GetStartingMoves() []CharacterClassSummaryStartingMovesMove {
-	return v.CharacterClassSummary.StartingMoves
-}
 
 func (v *CharacterSummaryCharacterClass) UnmarshalJSON(b []byte) error {
 
@@ -711,17 +721,15 @@ func (v *CharacterSummaryCharacterClass) UnmarshalJSON(b []byte) error {
 }
 
 type __premarshalCharacterSummaryCharacterClass struct {
-	AdvancedMoves2to5 []CharacterClassSummaryAdvancedMoves2to5Move `json:"advancedMoves2to5"`
+	Bonds []string `json:"bonds"`
 
-	AdvancedMoves6to10 []CharacterClassSummaryAdvancedMoves6to10Move `json:"advancedMoves6to10"`
+	DamageDie int `json:"damageDie"`
+
+	HpBase int `json:"hpBase"`
 
 	Key string `json:"key"`
 
 	Name string `json:"name"`
-
-	RaceMoves []CharacterClassSummaryRaceMovesMove `json:"raceMoves"`
-
-	StartingMoves []CharacterClassSummaryStartingMovesMove `json:"startingMoves"`
 }
 
 func (v *CharacterSummaryCharacterClass) MarshalJSON() ([]byte, error) {
@@ -735,14 +743,212 @@ func (v *CharacterSummaryCharacterClass) MarshalJSON() ([]byte, error) {
 func (v *CharacterSummaryCharacterClass) __premarshalJSON() (*__premarshalCharacterSummaryCharacterClass, error) {
 	var retval __premarshalCharacterSummaryCharacterClass
 
-	retval.AdvancedMoves2to5 = v.CharacterClassSummary.AdvancedMoves2to5
-	retval.AdvancedMoves6to10 = v.CharacterClassSummary.AdvancedMoves6to10
+	retval.Bonds = v.CharacterClassSummary.Bonds
+	retval.DamageDie = v.CharacterClassSummary.DamageDie
+	retval.HpBase = v.CharacterClassSummary.HpBase
 	retval.Key = v.CharacterClassSummary.Key
 	retval.Name = v.CharacterClassSummary.Name
-	retval.RaceMoves = v.CharacterClassSummary.RaceMoves
-	retval.StartingMoves = v.CharacterClassSummary.StartingMoves
 	return &retval, nil
 }
+
+// CharacterSummaryClassMovesMove includes the requested fields of the GraphQL type Move.
+// The GraphQL type's documentation follows.
+//
+// An action or ability a character can perform, as defined by the Dungeon World ruleset.
+type CharacterSummaryClassMovesMove struct {
+	MoveSummary `json:"-"`
+}
+
+// GetCreationOptions returns CharacterSummaryClassMovesMove.CreationOptions, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryClassMovesMove) GetCreationOptions() []MoveSummaryCreationOptionsCreationOption {
+	return v.MoveSummary.CreationOptions
+}
+
+// GetDescription returns CharacterSummaryClassMovesMove.Description, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryClassMovesMove) GetDescription() *string { return v.MoveSummary.Description }
+
+// GetKey returns CharacterSummaryClassMovesMove.Key, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryClassMovesMove) GetKey() string { return v.MoveSummary.Key }
+
+// GetName returns CharacterSummaryClassMovesMove.Name, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryClassMovesMove) GetName() string { return v.MoveSummary.Name }
+
+// GetOn10 returns CharacterSummaryClassMovesMove.On10, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryClassMovesMove) GetOn10() *string { return v.MoveSummary.On10 }
+
+// GetOn7to9 returns CharacterSummaryClassMovesMove.On7to9, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryClassMovesMove) GetOn7to9() *string { return v.MoveSummary.On7to9 }
+
+// GetOnMiss returns CharacterSummaryClassMovesMove.OnMiss, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryClassMovesMove) GetOnMiss() *string { return v.MoveSummary.OnMiss }
+
+// GetOptions returns CharacterSummaryClassMovesMove.Options, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryClassMovesMove) GetOptions() []string { return v.MoveSummary.Options }
+
+// GetReplacesKey returns CharacterSummaryClassMovesMove.ReplacesKey, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryClassMovesMove) GetReplacesKey() *string { return v.MoveSummary.ReplacesKey }
+
+// GetRequiresKey returns CharacterSummaryClassMovesMove.RequiresKey, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryClassMovesMove) GetRequiresKey() *string { return v.MoveSummary.RequiresKey }
+
+// GetRoll returns CharacterSummaryClassMovesMove.Roll, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryClassMovesMove) GetRoll() *string { return v.MoveSummary.Roll }
+
+// GetType returns CharacterSummaryClassMovesMove.Type, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryClassMovesMove) GetType() string { return v.MoveSummary.Type }
+
+// GetTrigger returns CharacterSummaryClassMovesMove.Trigger, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryClassMovesMove) GetTrigger() *string { return v.MoveSummary.Trigger }
+
+func (v *CharacterSummaryClassMovesMove) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*CharacterSummaryClassMovesMove
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.CharacterSummaryClassMovesMove = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.MoveSummary)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalCharacterSummaryClassMovesMove struct {
+	CreationOptions []MoveSummaryCreationOptionsCreationOption `json:"creationOptions"`
+
+	Description *string `json:"description"`
+
+	Key string `json:"key"`
+
+	Name string `json:"name"`
+
+	On10 *string `json:"on10"`
+
+	On7to9 *string `json:"on7to9"`
+
+	OnMiss *string `json:"onMiss"`
+
+	Options []string `json:"options"`
+
+	ReplacesKey *string `json:"replacesKey"`
+
+	RequiresKey *string `json:"requiresKey"`
+
+	Roll *string `json:"roll"`
+
+	Type string `json:"type"`
+
+	Trigger *string `json:"trigger"`
+}
+
+func (v *CharacterSummaryClassMovesMove) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *CharacterSummaryClassMovesMove) __premarshalJSON() (*__premarshalCharacterSummaryClassMovesMove, error) {
+	var retval __premarshalCharacterSummaryClassMovesMove
+
+	retval.CreationOptions = v.MoveSummary.CreationOptions
+	retval.Description = v.MoveSummary.Description
+	retval.Key = v.MoveSummary.Key
+	retval.Name = v.MoveSummary.Name
+	retval.On10 = v.MoveSummary.On10
+	retval.On7to9 = v.MoveSummary.On7to9
+	retval.OnMiss = v.MoveSummary.OnMiss
+	retval.Options = v.MoveSummary.Options
+	retval.ReplacesKey = v.MoveSummary.ReplacesKey
+	retval.RequiresKey = v.MoveSummary.RequiresKey
+	retval.Roll = v.MoveSummary.Roll
+	retval.Type = v.MoveSummary.Type
+	retval.Trigger = v.MoveSummary.Trigger
+	return &retval, nil
+}
+
+// CharacterSummaryEquipmentItem includes the requested fields of the GraphQL type Item.
+// The GraphQL type's documentation follows.
+//
+// An item owned by a character. If key is anything other than 'custom', it references an ItemTemplate that label/description/tags may override; for custom items, they're the sole source of truth.
+type CharacterSummaryEquipmentItem struct {
+	// Quantity of a stackable resource (e.g. coins) spent as a whole unit.
+	Count int `json:"count"`
+	// Flavour or rules text, resolved from the template unless overridden.
+	Description string `json:"description"`
+	Id          string `json:"id"`
+	// Whether the character currently has this item worn (only meaningful for items with the 'worn' tag, e.g. armor).
+	IsWorn bool `json:"isWorn"`
+	// Key of the item template this item references, or 'custom'.
+	Key string `json:"key"`
+	// Display name, resolved from the template unless overridden.
+	Label string `json:"label"`
+	// Tags associated with the item, merged from the template and any overrides.
+	Tags []CharacterSummaryEquipmentItemTagsTag `json:"tags"`
+	// Category of item (e.g. 'weapon', 'armor', 'shield'), resolved from the template unless overridden. Empty if unset.
+	Type string `json:"type"`
+}
+
+// GetCount returns CharacterSummaryEquipmentItem.Count, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryEquipmentItem) GetCount() int { return v.Count }
+
+// GetDescription returns CharacterSummaryEquipmentItem.Description, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryEquipmentItem) GetDescription() string { return v.Description }
+
+// GetId returns CharacterSummaryEquipmentItem.Id, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryEquipmentItem) GetId() string { return v.Id }
+
+// GetIsWorn returns CharacterSummaryEquipmentItem.IsWorn, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryEquipmentItem) GetIsWorn() bool { return v.IsWorn }
+
+// GetKey returns CharacterSummaryEquipmentItem.Key, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryEquipmentItem) GetKey() string { return v.Key }
+
+// GetLabel returns CharacterSummaryEquipmentItem.Label, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryEquipmentItem) GetLabel() string { return v.Label }
+
+// GetTags returns CharacterSummaryEquipmentItem.Tags, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryEquipmentItem) GetTags() []CharacterSummaryEquipmentItemTagsTag {
+	return v.Tags
+}
+
+// GetType returns CharacterSummaryEquipmentItem.Type, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryEquipmentItem) GetType() string { return v.Type }
+
+// CharacterSummaryEquipmentItemTagsTag includes the requested fields of the GraphQL type Tag.
+// The GraphQL type's documentation follows.
+//
+// A tag describing a property of an equipment item. Simple tags (e.g. 'close', 'worn') have no quantity; quantified tags (e.g. cost, weight, armor) carry a numeric value.
+type CharacterSummaryEquipmentItemTagsTag struct {
+	// Unique key for this tag (e.g. 'close', 'cost', 'weight').
+	Key string `json:"key"`
+	// Human-readable tag name (e.g. 'Close', 'n Coins', 'n Weight').
+	Name string `json:"name"`
+	// Numeric value for quantified tags. Null for simple tags.
+	Quantity *int `json:"quantity"`
+}
+
+// GetKey returns CharacterSummaryEquipmentItemTagsTag.Key, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryEquipmentItemTagsTag) GetKey() string { return v.Key }
+
+// GetName returns CharacterSummaryEquipmentItemTagsTag.Name, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryEquipmentItemTagsTag) GetName() string { return v.Name }
+
+// GetQuantity returns CharacterSummaryEquipmentItemTagsTag.Quantity, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryEquipmentItemTagsTag) GetQuantity() *int { return v.Quantity }
 
 // CharacterSummaryLooksLook includes the requested fields of the GraphQL type Look.
 // The GraphQL type's documentation follows.
@@ -811,6 +1017,48 @@ func (v *CharacterSummaryLooksLook) __premarshalJSON() (*__premarshalCharacterSu
 	return &retval, nil
 }
 
+// CharacterSummaryPendingSessionCampaignSession includes the requested fields of the GraphQL type CampaignSession.
+// The GraphQL type's documentation follows.
+//
+// One End of Session: the GM's group answers, and each player's report.
+type CharacterSummaryPendingSessionCampaignSession struct {
+	Id string `json:"id"`
+}
+
+// GetId returns CharacterSummaryPendingSessionCampaignSession.Id, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryPendingSessionCampaignSession) GetId() string { return v.Id }
+
+// CharacterSummaryPreparedSpellsPreparedSpell includes the requested fields of the GraphQL type PreparedSpell.
+// The GraphQL type's documentation follows.
+//
+// A spell a character has prepared.
+type CharacterSummaryPreparedSpellsPreparedSpell struct {
+	// Whether the caster forgot it (a 7–9 casting choice) until they next prepare spells.
+	IsForgotten bool `json:"isForgotten"`
+	// The spell.
+	Spell CharacterSummaryPreparedSpellsPreparedSpellSpell `json:"spell"`
+}
+
+// GetIsForgotten returns CharacterSummaryPreparedSpellsPreparedSpell.IsForgotten, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryPreparedSpellsPreparedSpell) GetIsForgotten() bool { return v.IsForgotten }
+
+// GetSpell returns CharacterSummaryPreparedSpellsPreparedSpell.Spell, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryPreparedSpellsPreparedSpell) GetSpell() CharacterSummaryPreparedSpellsPreparedSpellSpell {
+	return v.Spell
+}
+
+// CharacterSummaryPreparedSpellsPreparedSpellSpell includes the requested fields of the GraphQL type Spell.
+// The GraphQL type's documentation follows.
+//
+// A Wizard or Cleric spell.
+type CharacterSummaryPreparedSpellsPreparedSpellSpell struct {
+	// Unique key for this spell within its class's list.
+	Key string `json:"key"`
+}
+
+// GetKey returns CharacterSummaryPreparedSpellsPreparedSpellSpell.Key, and is useful for accessing the field via an interface.
+func (v *CharacterSummaryPreparedSpellsPreparedSpellSpell) GetKey() string { return v.Key }
+
 // CharacterSummaryRaceMove includes the requested fields of the GraphQL type Move.
 // The GraphQL type's documentation follows.
 //
@@ -825,7 +1073,7 @@ func (v *CharacterSummaryRaceMove) GetCreationOptions() []MoveSummaryCreationOpt
 }
 
 // GetDescription returns CharacterSummaryRaceMove.Description, and is useful for accessing the field via an interface.
-func (v *CharacterSummaryRaceMove) GetDescription() string { return v.MoveSummary.Description }
+func (v *CharacterSummaryRaceMove) GetDescription() *string { return v.MoveSummary.Description }
 
 // GetKey returns CharacterSummaryRaceMove.Key, and is useful for accessing the field via an interface.
 func (v *CharacterSummaryRaceMove) GetKey() string { return v.MoveSummary.Key }
@@ -834,31 +1082,31 @@ func (v *CharacterSummaryRaceMove) GetKey() string { return v.MoveSummary.Key }
 func (v *CharacterSummaryRaceMove) GetName() string { return v.MoveSummary.Name }
 
 // GetOn10 returns CharacterSummaryRaceMove.On10, and is useful for accessing the field via an interface.
-func (v *CharacterSummaryRaceMove) GetOn10() string { return v.MoveSummary.On10 }
+func (v *CharacterSummaryRaceMove) GetOn10() *string { return v.MoveSummary.On10 }
 
 // GetOn7to9 returns CharacterSummaryRaceMove.On7to9, and is useful for accessing the field via an interface.
-func (v *CharacterSummaryRaceMove) GetOn7to9() string { return v.MoveSummary.On7to9 }
+func (v *CharacterSummaryRaceMove) GetOn7to9() *string { return v.MoveSummary.On7to9 }
 
 // GetOnMiss returns CharacterSummaryRaceMove.OnMiss, and is useful for accessing the field via an interface.
-func (v *CharacterSummaryRaceMove) GetOnMiss() string { return v.MoveSummary.OnMiss }
+func (v *CharacterSummaryRaceMove) GetOnMiss() *string { return v.MoveSummary.OnMiss }
 
 // GetOptions returns CharacterSummaryRaceMove.Options, and is useful for accessing the field via an interface.
 func (v *CharacterSummaryRaceMove) GetOptions() []string { return v.MoveSummary.Options }
 
 // GetReplacesKey returns CharacterSummaryRaceMove.ReplacesKey, and is useful for accessing the field via an interface.
-func (v *CharacterSummaryRaceMove) GetReplacesKey() string { return v.MoveSummary.ReplacesKey }
+func (v *CharacterSummaryRaceMove) GetReplacesKey() *string { return v.MoveSummary.ReplacesKey }
 
 // GetRequiresKey returns CharacterSummaryRaceMove.RequiresKey, and is useful for accessing the field via an interface.
-func (v *CharacterSummaryRaceMove) GetRequiresKey() string { return v.MoveSummary.RequiresKey }
+func (v *CharacterSummaryRaceMove) GetRequiresKey() *string { return v.MoveSummary.RequiresKey }
 
 // GetRoll returns CharacterSummaryRaceMove.Roll, and is useful for accessing the field via an interface.
-func (v *CharacterSummaryRaceMove) GetRoll() string { return v.MoveSummary.Roll }
+func (v *CharacterSummaryRaceMove) GetRoll() *string { return v.MoveSummary.Roll }
 
 // GetType returns CharacterSummaryRaceMove.Type, and is useful for accessing the field via an interface.
 func (v *CharacterSummaryRaceMove) GetType() string { return v.MoveSummary.Type }
 
 // GetTrigger returns CharacterSummaryRaceMove.Trigger, and is useful for accessing the field via an interface.
-func (v *CharacterSummaryRaceMove) GetTrigger() string { return v.MoveSummary.Trigger }
+func (v *CharacterSummaryRaceMove) GetTrigger() *string { return v.MoveSummary.Trigger }
 
 func (v *CharacterSummaryRaceMove) UnmarshalJSON(b []byte) error {
 
@@ -888,29 +1136,29 @@ func (v *CharacterSummaryRaceMove) UnmarshalJSON(b []byte) error {
 type __premarshalCharacterSummaryRaceMove struct {
 	CreationOptions []MoveSummaryCreationOptionsCreationOption `json:"creationOptions"`
 
-	Description string `json:"description"`
+	Description *string `json:"description"`
 
 	Key string `json:"key"`
 
 	Name string `json:"name"`
 
-	On10 string `json:"on10"`
+	On10 *string `json:"on10"`
 
-	On7to9 string `json:"on7to9"`
+	On7to9 *string `json:"on7to9"`
 
-	OnMiss string `json:"onMiss"`
+	OnMiss *string `json:"onMiss"`
 
 	Options []string `json:"options"`
 
-	ReplacesKey string `json:"replacesKey"`
+	ReplacesKey *string `json:"replacesKey"`
 
-	RequiresKey string `json:"requiresKey"`
+	RequiresKey *string `json:"requiresKey"`
 
-	Roll string `json:"roll"`
+	Roll *string `json:"roll"`
 
 	Type string `json:"type"`
 
-	Trigger string `json:"trigger"`
+	Trigger *string `json:"trigger"`
 }
 
 func (v *CharacterSummaryRaceMove) MarshalJSON() ([]byte, error) {
@@ -940,6 +1188,70 @@ func (v *CharacterSummaryRaceMove) __premarshalJSON() (*__premarshalCharacterSum
 	return &retval, nil
 }
 
+// CharacterSummarySpellbookSpell includes the requested fields of the GraphQL type Spell.
+// The GraphQL type's documentation follows.
+//
+// A Wizard or Cleric spell.
+type CharacterSummarySpellbookSpell struct {
+	// What the spell does.
+	Description string `json:"description"`
+	// Unique key for this spell within its class's list.
+	Key string `json:"key"`
+	// The spell's level: 0 for cantrips (Wizard) and rotes (Cleric), which are always prepared.
+	Level int `json:"level"`
+	// Human-readable name.
+	Name string `json:"name"`
+	// Choices the description refers to, if any.
+	Options []string `json:"options"`
+	// The spell's school (e.g. 'evocation') and 'ongoing' for spells that are maintained.
+	Tags []string `json:"tags"`
+}
+
+// GetDescription returns CharacterSummarySpellbookSpell.Description, and is useful for accessing the field via an interface.
+func (v *CharacterSummarySpellbookSpell) GetDescription() string { return v.Description }
+
+// GetKey returns CharacterSummarySpellbookSpell.Key, and is useful for accessing the field via an interface.
+func (v *CharacterSummarySpellbookSpell) GetKey() string { return v.Key }
+
+// GetLevel returns CharacterSummarySpellbookSpell.Level, and is useful for accessing the field via an interface.
+func (v *CharacterSummarySpellbookSpell) GetLevel() int { return v.Level }
+
+// GetName returns CharacterSummarySpellbookSpell.Name, and is useful for accessing the field via an interface.
+func (v *CharacterSummarySpellbookSpell) GetName() string { return v.Name }
+
+// GetOptions returns CharacterSummarySpellbookSpell.Options, and is useful for accessing the field via an interface.
+func (v *CharacterSummarySpellbookSpell) GetOptions() []string { return v.Options }
+
+// GetTags returns CharacterSummarySpellbookSpell.Tags, and is useful for accessing the field via an interface.
+func (v *CharacterSummarySpellbookSpell) GetTags() []string { return v.Tags }
+
+// A named condition that gives -1 to one stat's modifier until it's removed.
+type Debility string
+
+const (
+	// Confused (-1 WIS).
+	DebilityConfused Debility = "CONFUSED"
+	// Scarred (-1 CHA).
+	DebilityScarred Debility = "SCARRED"
+	// Shaky (-1 DEX).
+	DebilityShaky Debility = "SHAKY"
+	// Sick (-1 CON).
+	DebilitySick Debility = "SICK"
+	// Stunned (-1 INT).
+	DebilityStunned Debility = "STUNNED"
+	// Weak (-1 STR).
+	DebilityWeak Debility = "WEAK"
+)
+
+var AllDebility = []Debility{
+	DebilityConfused,
+	DebilityScarred,
+	DebilityShaky,
+	DebilitySick,
+	DebilityStunned,
+	DebilityWeak,
+}
+
 // GetCharacterSheetCharactersCharacterQuery includes the requested fields of the GraphQL type CharacterQuery.
 // The GraphQL type's documentation follows.
 //
@@ -962,14 +1274,84 @@ type GetCharacterSheetCharactersCharacterQueryByIdCharacter struct {
 	CharacterSummary `json:"-"`
 }
 
+// GetAbilities returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.Abilities, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetAbilities() []CharacterSummaryAbilitiesAbilityScore {
+	return v.CharacterSummary.Abilities
+}
+
+// GetAdvancedMoves returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.AdvancedMoves, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetAdvancedMoves() []CharacterSummaryAdvancedMovesMove {
+	return v.CharacterSummary.AdvancedMoves
+}
+
+// GetAlignmentDescription returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.AlignmentDescription, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetAlignmentDescription() string {
+	return v.CharacterSummary.AlignmentDescription
+}
+
+// GetAlignmentType returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.AlignmentType, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetAlignmentType() string {
+	return v.CharacterSummary.AlignmentType
+}
+
+// GetArmor returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.Armor, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetArmor() int {
+	return v.CharacterSummary.Armor
+}
+
+// GetAvailableAdvancedMoves returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.AvailableAdvancedMoves, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetAvailableAdvancedMoves() []CharacterSummaryAvailableAdvancedMovesMove {
+	return v.CharacterSummary.AvailableAdvancedMoves
+}
+
+// GetBonds returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.Bonds, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetBonds() []CharacterSummaryBondsBond {
+	return v.CharacterSummary.Bonds
+}
+
+// GetBonuses returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.Bonuses, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetBonuses() []CharacterSummaryBonusesBonus {
+	return v.CharacterSummary.Bonuses
+}
+
+// GetCampaign returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.Campaign, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetCampaign() *CharacterSummaryCampaign {
+	return v.CharacterSummary.Campaign
+}
+
+// GetCanLevelUp returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.CanLevelUp, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetCanLevelUp() bool {
+	return v.CharacterSummary.CanLevelUp
+}
+
 // GetCharacterClass returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.CharacterClass, and is useful for accessing the field via an interface.
 func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetCharacterClass() CharacterSummaryCharacterClass {
 	return v.CharacterSummary.CharacterClass
 }
 
-// GetId returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.Id, and is useful for accessing the field via an interface.
-func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetId() string {
-	return v.CharacterSummary.Id
+// GetClassMoves returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.ClassMoves, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetClassMoves() []CharacterSummaryClassMovesMove {
+	return v.CharacterSummary.ClassMoves
+}
+
+// GetDebilities returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.Debilities, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetDebilities() []Debility {
+	return v.CharacterSummary.Debilities
+}
+
+// GetEquipment returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.Equipment, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetEquipment() []CharacterSummaryEquipmentItem {
+	return v.CharacterSummary.Equipment
+}
+
+// GetExpectedSpellbookSize returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.ExpectedSpellbookSize, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetExpectedSpellbookSize() *int {
+	return v.CharacterSummary.ExpectedSpellbookSize
+}
+
+// GetGold returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.Gold, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetGold() int {
+	return v.CharacterSummary.Gold
 }
 
 // GetHitPoints returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.HitPoints, and is useful for accessing the field via an interface.
@@ -977,9 +1359,24 @@ func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetHitPoints() 
 	return v.CharacterSummary.HitPoints
 }
 
+// GetId returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.Id, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetId() string {
+	return v.CharacterSummary.Id
+}
+
+// GetIsDying returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.IsDying, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetIsDying() bool {
+	return v.CharacterSummary.IsDying
+}
+
 // GetLevel returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.Level, and is useful for accessing the field via an interface.
 func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetLevel() int {
 	return v.CharacterSummary.Level
+}
+
+// GetLoad returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.Load, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetLoad() int {
+	return v.CharacterSummary.Load
 }
 
 // GetLooks returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.Looks, and is useful for accessing the field via an interface.
@@ -992,14 +1389,59 @@ func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetMaxHitPoints
 	return v.CharacterSummary.MaxHitPoints
 }
 
+// GetMaxLoad returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.MaxLoad, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetMaxLoad() int {
+	return v.CharacterSummary.MaxLoad
+}
+
+// GetMaxPreparedSpellLevels returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.MaxPreparedSpellLevels, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetMaxPreparedSpellLevels() *int {
+	return v.CharacterSummary.MaxPreparedSpellLevels
+}
+
 // GetName returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.Name, and is useful for accessing the field via an interface.
 func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetName() string {
 	return v.CharacterSummary.Name
 }
 
+// GetPendingSession returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.PendingSession, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetPendingSession() *CharacterSummaryPendingSessionCampaignSession {
+	return v.CharacterSummary.PendingSession
+}
+
+// GetPreparedSpellLevels returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.PreparedSpellLevels, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetPreparedSpellLevels() int {
+	return v.CharacterSummary.PreparedSpellLevels
+}
+
+// GetPreparedSpells returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.PreparedSpells, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetPreparedSpells() []CharacterSummaryPreparedSpellsPreparedSpell {
+	return v.CharacterSummary.PreparedSpells
+}
+
 // GetRaceMove returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.RaceMove, and is useful for accessing the field via an interface.
 func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetRaceMove() CharacterSummaryRaceMove {
 	return v.CharacterSummary.RaceMove
+}
+
+// GetSpellbook returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.Spellbook, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetSpellbook() []CharacterSummarySpellbookSpell {
+	return v.CharacterSummary.Spellbook
+}
+
+// GetViewerIsOwner returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.ViewerIsOwner, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetViewerIsOwner() bool {
+	return v.CharacterSummary.ViewerIsOwner
+}
+
+// GetXp returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.Xp, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetXp() int {
+	return v.CharacterSummary.Xp
+}
+
+// GetXpToLevel returns GetCharacterSheetCharactersCharacterQueryByIdCharacter.XpToLevel, and is useful for accessing the field via an interface.
+func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) GetXpToLevel() int {
+	return v.CharacterSummary.XpToLevel
 }
 
 func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) UnmarshalJSON(b []byte) error {
@@ -1028,21 +1470,73 @@ func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) UnmarshalJSON(b
 }
 
 type __premarshalGetCharacterSheetCharactersCharacterQueryByIdCharacter struct {
+	Abilities []CharacterSummaryAbilitiesAbilityScore `json:"abilities"`
+
+	AdvancedMoves []CharacterSummaryAdvancedMovesMove `json:"advancedMoves"`
+
+	AlignmentDescription string `json:"alignmentDescription"`
+
+	AlignmentType string `json:"alignmentType"`
+
+	Armor int `json:"armor"`
+
+	AvailableAdvancedMoves []CharacterSummaryAvailableAdvancedMovesMove `json:"availableAdvancedMoves"`
+
+	Bonds []CharacterSummaryBondsBond `json:"bonds"`
+
+	Bonuses []CharacterSummaryBonusesBonus `json:"bonuses"`
+
+	Campaign *CharacterSummaryCampaign `json:"campaign"`
+
+	CanLevelUp bool `json:"canLevelUp"`
+
 	CharacterClass CharacterSummaryCharacterClass `json:"characterClass"`
 
-	Id string `json:"id"`
+	ClassMoves []CharacterSummaryClassMovesMove `json:"classMoves"`
+
+	Debilities []Debility `json:"debilities"`
+
+	Equipment []CharacterSummaryEquipmentItem `json:"equipment"`
+
+	ExpectedSpellbookSize *int `json:"expectedSpellbookSize"`
+
+	Gold int `json:"gold"`
 
 	HitPoints int `json:"hitPoints"`
 
+	Id string `json:"id"`
+
+	IsDying bool `json:"isDying"`
+
 	Level int `json:"level"`
+
+	Load int `json:"load"`
 
 	Looks []CharacterSummaryLooksLook `json:"looks"`
 
 	MaxHitPoints int `json:"maxHitPoints"`
 
+	MaxLoad int `json:"maxLoad"`
+
+	MaxPreparedSpellLevels *int `json:"maxPreparedSpellLevels"`
+
 	Name string `json:"name"`
 
+	PendingSession *CharacterSummaryPendingSessionCampaignSession `json:"pendingSession"`
+
+	PreparedSpellLevels int `json:"preparedSpellLevels"`
+
+	PreparedSpells []CharacterSummaryPreparedSpellsPreparedSpell `json:"preparedSpells"`
+
 	RaceMove CharacterSummaryRaceMove `json:"raceMove"`
+
+	Spellbook []CharacterSummarySpellbookSpell `json:"spellbook"`
+
+	ViewerIsOwner bool `json:"viewerIsOwner"`
+
+	Xp int `json:"xp"`
+
+	XpToLevel int `json:"xpToLevel"`
 }
 
 func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) MarshalJSON() ([]byte, error) {
@@ -1056,14 +1550,40 @@ func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) MarshalJSON() (
 func (v *GetCharacterSheetCharactersCharacterQueryByIdCharacter) __premarshalJSON() (*__premarshalGetCharacterSheetCharactersCharacterQueryByIdCharacter, error) {
 	var retval __premarshalGetCharacterSheetCharactersCharacterQueryByIdCharacter
 
+	retval.Abilities = v.CharacterSummary.Abilities
+	retval.AdvancedMoves = v.CharacterSummary.AdvancedMoves
+	retval.AlignmentDescription = v.CharacterSummary.AlignmentDescription
+	retval.AlignmentType = v.CharacterSummary.AlignmentType
+	retval.Armor = v.CharacterSummary.Armor
+	retval.AvailableAdvancedMoves = v.CharacterSummary.AvailableAdvancedMoves
+	retval.Bonds = v.CharacterSummary.Bonds
+	retval.Bonuses = v.CharacterSummary.Bonuses
+	retval.Campaign = v.CharacterSummary.Campaign
+	retval.CanLevelUp = v.CharacterSummary.CanLevelUp
 	retval.CharacterClass = v.CharacterSummary.CharacterClass
-	retval.Id = v.CharacterSummary.Id
+	retval.ClassMoves = v.CharacterSummary.ClassMoves
+	retval.Debilities = v.CharacterSummary.Debilities
+	retval.Equipment = v.CharacterSummary.Equipment
+	retval.ExpectedSpellbookSize = v.CharacterSummary.ExpectedSpellbookSize
+	retval.Gold = v.CharacterSummary.Gold
 	retval.HitPoints = v.CharacterSummary.HitPoints
+	retval.Id = v.CharacterSummary.Id
+	retval.IsDying = v.CharacterSummary.IsDying
 	retval.Level = v.CharacterSummary.Level
+	retval.Load = v.CharacterSummary.Load
 	retval.Looks = v.CharacterSummary.Looks
 	retval.MaxHitPoints = v.CharacterSummary.MaxHitPoints
+	retval.MaxLoad = v.CharacterSummary.MaxLoad
+	retval.MaxPreparedSpellLevels = v.CharacterSummary.MaxPreparedSpellLevels
 	retval.Name = v.CharacterSummary.Name
+	retval.PendingSession = v.CharacterSummary.PendingSession
+	retval.PreparedSpellLevels = v.CharacterSummary.PreparedSpellLevels
+	retval.PreparedSpells = v.CharacterSummary.PreparedSpells
 	retval.RaceMove = v.CharacterSummary.RaceMove
+	retval.Spellbook = v.CharacterSummary.Spellbook
+	retval.ViewerIsOwner = v.CharacterSummary.ViewerIsOwner
+	retval.Xp = v.CharacterSummary.Xp
+	retval.XpToLevel = v.CharacterSummary.XpToLevel
 	return &retval, nil
 }
 
@@ -1288,8 +1808,8 @@ type ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMember struct {
 	MaxHitPoints   int                                                                            `json:"maxHitPoints"`
 	Name           string                                                                         `json:"name"`
 	// The player who owns the character.
-	Owner    ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser `json:"owner"`
-	RaceMove ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove  `json:"raceMove"`
+	Owner    *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser `json:"owner"`
+	RaceMove ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove   `json:"raceMove"`
 }
 
 // GetAlignmentType returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMember.AlignmentType, and is useful for accessing the field via an interface.
@@ -1333,7 +1853,7 @@ func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMember) GetNa
 }
 
 // GetOwner returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMember.Owner, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMember) GetOwner() ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser {
+func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMember) GetOwner() *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser {
 	return v.Owner
 }
 
@@ -1347,96 +1867,13 @@ func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMember) GetRa
 //
 // A playable character class as defined by the Dungeon World ruleset (e.g. Fighter, Wizard).
 type ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass struct {
-	CharacterClassSummary `json:"-"`
-}
-
-// GetAdvancedMoves2to5 returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass.AdvancedMoves2to5, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass) GetAdvancedMoves2to5() []CharacterClassSummaryAdvancedMoves2to5Move {
-	return v.CharacterClassSummary.AdvancedMoves2to5
-}
-
-// GetAdvancedMoves6to10 returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass.AdvancedMoves6to10, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass) GetAdvancedMoves6to10() []CharacterClassSummaryAdvancedMoves6to10Move {
-	return v.CharacterClassSummary.AdvancedMoves6to10
-}
-
-// GetKey returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass.Key, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass) GetKey() string {
-	return v.CharacterClassSummary.Key
+	// Human-readable class name.
+	Name string `json:"name"`
 }
 
 // GetName returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass.Name, and is useful for accessing the field via an interface.
 func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass) GetName() string {
-	return v.CharacterClassSummary.Name
-}
-
-// GetRaceMoves returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass.RaceMoves, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass) GetRaceMoves() []CharacterClassSummaryRaceMovesMove {
-	return v.CharacterClassSummary.RaceMoves
-}
-
-// GetStartingMoves returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass.StartingMoves, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass) GetStartingMoves() []CharacterClassSummaryStartingMovesMove {
-	return v.CharacterClassSummary.StartingMoves
-}
-
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass) UnmarshalJSON(b []byte) error {
-
-	if string(b) == "null" {
-		return nil
-	}
-
-	var firstPass struct {
-		*ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass
-		graphql.NoUnmarshalJSON
-	}
-	firstPass.ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass = v
-
-	err := json.Unmarshal(b, &firstPass)
-	if err != nil {
-		return err
-	}
-
-	err = json.Unmarshal(
-		b, &v.CharacterClassSummary)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-type __premarshalListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass struct {
-	AdvancedMoves2to5 []CharacterClassSummaryAdvancedMoves2to5Move `json:"advancedMoves2to5"`
-
-	AdvancedMoves6to10 []CharacterClassSummaryAdvancedMoves6to10Move `json:"advancedMoves6to10"`
-
-	Key string `json:"key"`
-
-	Name string `json:"name"`
-
-	RaceMoves []CharacterClassSummaryRaceMovesMove `json:"raceMoves"`
-
-	StartingMoves []CharacterClassSummaryStartingMovesMove `json:"startingMoves"`
-}
-
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass) MarshalJSON() ([]byte, error) {
-	premarshaled, err := v.__premarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(premarshaled)
-}
-
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass) __premarshalJSON() (*__premarshalListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass, error) {
-	var retval __premarshalListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharacterClass
-
-	retval.AdvancedMoves2to5 = v.CharacterClassSummary.AdvancedMoves2to5
-	retval.AdvancedMoves6to10 = v.CharacterClassSummary.AdvancedMoves6to10
-	retval.Key = v.CharacterClassSummary.Key
-	retval.Name = v.CharacterClassSummary.Name
-	retval.RaceMoves = v.CharacterClassSummary.RaceMoves
-	retval.StartingMoves = v.CharacterClassSummary.StartingMoves
-	return &retval, nil
+	return v.Name
 }
 
 // ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLook includes the requested fields of the GraphQL type Look.
@@ -1444,72 +1881,20 @@ func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberCharact
 //
 // A single appearance choice made for a character.
 type ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLook struct {
-	LookSummary `json:"-"`
+	// Unique identifier for this look entry.
+	Id string `json:"id"`
+	// The chosen appearance value (e.g. 'Wild Eyes').
+	Value string `json:"value"`
 }
 
 // GetId returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLook.Id, and is useful for accessing the field via an interface.
 func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLook) GetId() string {
-	return v.LookSummary.Id
-}
-
-// GetLookType returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLook.LookType, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLook) GetLookType() LookSummaryLookType {
-	return v.LookSummary.LookType
+	return v.Id
 }
 
 // GetValue returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLook.Value, and is useful for accessing the field via an interface.
 func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLook) GetValue() string {
-	return v.LookSummary.Value
-}
-
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLook) UnmarshalJSON(b []byte) error {
-
-	if string(b) == "null" {
-		return nil
-	}
-
-	var firstPass struct {
-		*ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLook
-		graphql.NoUnmarshalJSON
-	}
-	firstPass.ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLook = v
-
-	err := json.Unmarshal(b, &firstPass)
-	if err != nil {
-		return err
-	}
-
-	err = json.Unmarshal(
-		b, &v.LookSummary)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-type __premarshalListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLook struct {
-	Id string `json:"id"`
-
-	LookType LookSummaryLookType `json:"lookType"`
-
-	Value string `json:"value"`
-}
-
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLook) MarshalJSON() ([]byte, error) {
-	premarshaled, err := v.__premarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(premarshaled)
-}
-
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLook) __premarshalJSON() (*__premarshalListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLook, error) {
-	var retval __premarshalListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLook
-
-	retval.Id = v.LookSummary.Id
-	retval.LookType = v.LookSummary.LookType
-	retval.Value = v.LookSummary.Value
-	return &retval, nil
+	return v.Value
 }
 
 // ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser includes the requested fields of the GraphQL type User.
@@ -1517,72 +1902,19 @@ func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberLooksLo
 //
 // A registered account.
 type ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser struct {
-	UserSummary `json:"-"`
+	Typename string `json:"__typename"`
+	// The name shown to other players.
+	DisplayName string `json:"displayName"`
+}
+
+// GetTypename returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser.Typename, and is useful for accessing the field via an interface.
+func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser) GetTypename() string {
+	return v.Typename
 }
 
 // GetDisplayName returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser.DisplayName, and is useful for accessing the field via an interface.
 func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser) GetDisplayName() string {
-	return v.UserSummary.DisplayName
-}
-
-// GetEmail returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser.Email, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser) GetEmail() string {
-	return v.UserSummary.Email
-}
-
-// GetId returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser.Id, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser) GetId() string {
-	return v.UserSummary.Id
-}
-
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser) UnmarshalJSON(b []byte) error {
-
-	if string(b) == "null" {
-		return nil
-	}
-
-	var firstPass struct {
-		*ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser
-		graphql.NoUnmarshalJSON
-	}
-	firstPass.ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser = v
-
-	err := json.Unmarshal(b, &firstPass)
-	if err != nil {
-		return err
-	}
-
-	err = json.Unmarshal(
-		b, &v.UserSummary)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-type __premarshalListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser struct {
-	DisplayName string `json:"displayName"`
-
-	Email string `json:"email"`
-
-	Id string `json:"id"`
-}
-
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser) MarshalJSON() ([]byte, error) {
-	premarshaled, err := v.__premarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(premarshaled)
-}
-
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser) __premarshalJSON() (*__premarshalListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser, error) {
-	var retval __premarshalListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUser
-
-	retval.DisplayName = v.UserSummary.DisplayName
-	retval.Email = v.UserSummary.Email
-	retval.Id = v.UserSummary.Id
-	return &retval, nil
+	return v.DisplayName
 }
 
 // ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove includes the requested fields of the GraphQL type Move.
@@ -1590,152 +1922,13 @@ func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberOwnerUs
 //
 // An action or ability a character can perform, as defined by the Dungeon World ruleset.
 type ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove struct {
-	MoveSummary `json:"-"`
-}
-
-// GetCreationOptions returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove.CreationOptions, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove) GetCreationOptions() []MoveSummaryCreationOptionsCreationOption {
-	return v.MoveSummary.CreationOptions
-}
-
-// GetDescription returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove.Description, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove) GetDescription() string {
-	return v.MoveSummary.Description
-}
-
-// GetKey returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove.Key, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove) GetKey() string {
-	return v.MoveSummary.Key
+	// Human-readable name of the move.
+	Name string `json:"name"`
 }
 
 // GetName returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove.Name, and is useful for accessing the field via an interface.
 func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove) GetName() string {
-	return v.MoveSummary.Name
-}
-
-// GetOn10 returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove.On10, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove) GetOn10() string {
-	return v.MoveSummary.On10
-}
-
-// GetOn7to9 returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove.On7to9, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove) GetOn7to9() string {
-	return v.MoveSummary.On7to9
-}
-
-// GetOnMiss returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove.OnMiss, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove) GetOnMiss() string {
-	return v.MoveSummary.OnMiss
-}
-
-// GetOptions returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove.Options, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove) GetOptions() []string {
-	return v.MoveSummary.Options
-}
-
-// GetReplacesKey returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove.ReplacesKey, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove) GetReplacesKey() string {
-	return v.MoveSummary.ReplacesKey
-}
-
-// GetRequiresKey returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove.RequiresKey, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove) GetRequiresKey() string {
-	return v.MoveSummary.RequiresKey
-}
-
-// GetRoll returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove.Roll, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove) GetRoll() string {
-	return v.MoveSummary.Roll
-}
-
-// GetType returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove.Type, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove) GetType() string {
-	return v.MoveSummary.Type
-}
-
-// GetTrigger returns ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove.Trigger, and is useful for accessing the field via an interface.
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove) GetTrigger() string {
-	return v.MoveSummary.Trigger
-}
-
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove) UnmarshalJSON(b []byte) error {
-
-	if string(b) == "null" {
-		return nil
-	}
-
-	var firstPass struct {
-		*ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove
-		graphql.NoUnmarshalJSON
-	}
-	firstPass.ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove = v
-
-	err := json.Unmarshal(b, &firstPass)
-	if err != nil {
-		return err
-	}
-
-	err = json.Unmarshal(
-		b, &v.MoveSummary)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-type __premarshalListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove struct {
-	CreationOptions []MoveSummaryCreationOptionsCreationOption `json:"creationOptions"`
-
-	Description string `json:"description"`
-
-	Key string `json:"key"`
-
-	Name string `json:"name"`
-
-	On10 string `json:"on10"`
-
-	On7to9 string `json:"on7to9"`
-
-	OnMiss string `json:"onMiss"`
-
-	Options []string `json:"options"`
-
-	ReplacesKey string `json:"replacesKey"`
-
-	RequiresKey string `json:"requiresKey"`
-
-	Roll string `json:"roll"`
-
-	Type string `json:"type"`
-
-	Trigger string `json:"trigger"`
-}
-
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove) MarshalJSON() ([]byte, error) {
-	premarshaled, err := v.__premarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(premarshaled)
-}
-
-func (v *ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove) __premarshalJSON() (*__premarshalListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove, error) {
-	var retval __premarshalListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMemberRaceMove
-
-	retval.CreationOptions = v.MoveSummary.CreationOptions
-	retval.Description = v.MoveSummary.Description
-	retval.Key = v.MoveSummary.Key
-	retval.Name = v.MoveSummary.Name
-	retval.On10 = v.MoveSummary.On10
-	retval.On7to9 = v.MoveSummary.On7to9
-	retval.OnMiss = v.MoveSummary.OnMiss
-	retval.Options = v.MoveSummary.Options
-	retval.ReplacesKey = v.MoveSummary.ReplacesKey
-	retval.RequiresKey = v.MoveSummary.RequiresKey
-	retval.Roll = v.MoveSummary.Roll
-	retval.Type = v.MoveSummary.Type
-	retval.Trigger = v.MoveSummary.Trigger
-	return &retval, nil
+	return v.Name
 }
 
 // ListPartyResponse is returned by ListParty on success.
@@ -1774,16 +1967,11 @@ func (v *LookSummary) GetValue() string { return v.Value }
 //
 // A category of appearance choice available when creating a character (e.g. Eyes, Hair, Body).
 type LookSummaryLookType struct {
-	// Example values players can choose from (e.g. 'Wild Eyes', 'Sunken Eyes').
-	Examples []string `json:"examples"`
 	// Unique key for this look type.
 	Key string `json:"key"`
 	// Human-readable name (e.g. 'Eyes').
 	Name string `json:"name"`
 }
-
-// GetExamples returns LookSummaryLookType.Examples, and is useful for accessing the field via an interface.
-func (v *LookSummaryLookType) GetExamples() []string { return v.Examples }
 
 // GetKey returns LookSummaryLookType.Key, and is useful for accessing the field via an interface.
 func (v *LookSummaryLookType) GetKey() string { return v.Key }
@@ -1928,29 +2116,29 @@ type MoveSummary struct {
 	// Creation options the player must choose when taking this move, if any.
 	CreationOptions []MoveSummaryCreationOptionsCreationOption `json:"creationOptions"`
 	// Supplemental rules text: hold-spend rules, passive effects, procedural instructions.
-	Description string `json:"description"`
+	Description *string `json:"description"`
 	// Unique key for this move.
 	Key string `json:"key"`
 	// Human-readable name of the move.
 	Name string `json:"name"`
 	// Full success outcome text (10+).
-	On10 string `json:"on10"`
+	On10 *string `json:"on10"`
 	// Partial success outcome text (7–9).
-	On7to9 string `json:"on7to9"`
+	On7to9 *string `json:"on7to9"`
 	// Explicit miss effect (6−). Omitted when the GM simply makes a move.
-	OnMiss string `json:"onMiss"`
+	OnMiss *string `json:"onMiss"`
 	// Options the player may choose from on a roll result, or a list of choices when taking the move.
 	Options []string `json:"options"`
 	// Advanced move replacement: the key of the move this one supersedes.
-	ReplacesKey string `json:"replacesKey"`
+	ReplacesKey *string `json:"replacesKey"`
 	// Advanced move prerequisite: the key of a move the player must already have.
-	RequiresKey string `json:"requiresKey"`
+	RequiresKey *string `json:"requiresKey"`
 	// Which stat to roll, or a description of the roll (e.g. 'STR', 'CON', 'Bond with them'). Null if no roll.
-	Roll string `json:"roll"`
+	Roll *string `json:"roll"`
 	// Category of the move: basic, special, or class.
 	Type string `json:"type"`
 	// The fictional trigger condition ('When you...'). Null for passive/procedural moves.
-	Trigger string `json:"trigger"`
+	Trigger *string `json:"trigger"`
 }
 
 // GetCreationOptions returns MoveSummary.CreationOptions, and is useful for accessing the field via an interface.
@@ -1959,7 +2147,7 @@ func (v *MoveSummary) GetCreationOptions() []MoveSummaryCreationOptionsCreationO
 }
 
 // GetDescription returns MoveSummary.Description, and is useful for accessing the field via an interface.
-func (v *MoveSummary) GetDescription() string { return v.Description }
+func (v *MoveSummary) GetDescription() *string { return v.Description }
 
 // GetKey returns MoveSummary.Key, and is useful for accessing the field via an interface.
 func (v *MoveSummary) GetKey() string { return v.Key }
@@ -1968,31 +2156,31 @@ func (v *MoveSummary) GetKey() string { return v.Key }
 func (v *MoveSummary) GetName() string { return v.Name }
 
 // GetOn10 returns MoveSummary.On10, and is useful for accessing the field via an interface.
-func (v *MoveSummary) GetOn10() string { return v.On10 }
+func (v *MoveSummary) GetOn10() *string { return v.On10 }
 
 // GetOn7to9 returns MoveSummary.On7to9, and is useful for accessing the field via an interface.
-func (v *MoveSummary) GetOn7to9() string { return v.On7to9 }
+func (v *MoveSummary) GetOn7to9() *string { return v.On7to9 }
 
 // GetOnMiss returns MoveSummary.OnMiss, and is useful for accessing the field via an interface.
-func (v *MoveSummary) GetOnMiss() string { return v.OnMiss }
+func (v *MoveSummary) GetOnMiss() *string { return v.OnMiss }
 
 // GetOptions returns MoveSummary.Options, and is useful for accessing the field via an interface.
 func (v *MoveSummary) GetOptions() []string { return v.Options }
 
 // GetReplacesKey returns MoveSummary.ReplacesKey, and is useful for accessing the field via an interface.
-func (v *MoveSummary) GetReplacesKey() string { return v.ReplacesKey }
+func (v *MoveSummary) GetReplacesKey() *string { return v.ReplacesKey }
 
 // GetRequiresKey returns MoveSummary.RequiresKey, and is useful for accessing the field via an interface.
-func (v *MoveSummary) GetRequiresKey() string { return v.RequiresKey }
+func (v *MoveSummary) GetRequiresKey() *string { return v.RequiresKey }
 
 // GetRoll returns MoveSummary.Roll, and is useful for accessing the field via an interface.
-func (v *MoveSummary) GetRoll() string { return v.Roll }
+func (v *MoveSummary) GetRoll() *string { return v.Roll }
 
 // GetType returns MoveSummary.Type, and is useful for accessing the field via an interface.
 func (v *MoveSummary) GetType() string { return v.Type }
 
 // GetTrigger returns MoveSummary.Trigger, and is useful for accessing the field via an interface.
-func (v *MoveSummary) GetTrigger() string { return v.Trigger }
+func (v *MoveSummary) GetTrigger() *string { return v.Trigger }
 
 // MoveSummaryCreationOptionsCreationOption includes the requested fields of the GraphQL type CreationOption.
 // The GraphQL type's documentation follows.
@@ -2218,27 +2406,6 @@ type SearchMonstersResponse struct {
 // GetMonsters returns SearchMonstersResponse.Monsters, and is useful for accessing the field via an interface.
 func (v *SearchMonstersResponse) GetMonsters() SearchMonstersMonstersMonsterQuery { return v.Monsters }
 
-// UserSummary includes the GraphQL fields of User requested by the fragment UserSummary.
-// The GraphQL type's documentation follows.
-//
-// A registered account.
-type UserSummary struct {
-	// The name shown to other players.
-	DisplayName string `json:"displayName"`
-	// The email the user logs in with, as entered at registration.
-	Email string `json:"email"`
-	Id    string `json:"id"`
-}
-
-// GetDisplayName returns UserSummary.DisplayName, and is useful for accessing the field via an interface.
-func (v *UserSummary) GetDisplayName() string { return v.DisplayName }
-
-// GetEmail returns UserSummary.Email, and is useful for accessing the field via an interface.
-func (v *UserSummary) GetEmail() string { return v.Email }
-
-// GetId returns UserSummary.Id, and is useful for accessing the field via an interface.
-func (v *UserSummary) GetId() string { return v.Id }
-
 // __GetCharacterSheetInput is used internally by genqlient
 type __GetCharacterSheetInput struct {
 	CharacterId string `json:"characterId"`
@@ -2281,45 +2448,103 @@ query GetCharacterSheet ($characterId: ID!) {
 	}
 }
 fragment CharacterSummary on Character {
+	abilities {
+		ability
+		modifier
+		score
+	}
+	advancedMoves {
+		... MoveSummary
+	}
+	alignmentDescription
+	alignmentType
+	armor
+	availableAdvancedMoves {
+		... MoveSummary
+	}
+	bonds {
+		id
+		resolvedAt
+		target {
+			id
+		}
+		text
+	}
+	bonuses {
+		amount
+		id
+		kind
+		label
+	}
+	campaign {
+		characters {
+			id
+			name
+		}
+		id
+		isGm
+		name
+	}
+	canLevelUp
 	characterClass {
 		... CharacterClassSummary
 	}
-	id
+	classMoves {
+		... MoveSummary
+	}
+	debilities
+	equipment {
+		count
+		description
+		id
+		isWorn
+		key
+		label
+		tags {
+			key
+			name
+			quantity
+		}
+		type
+	}
+	expectedSpellbookSize
+	gold
 	hitPoints
+	id
+	isDying
 	level
+	load
 	looks {
 		... LookSummary
 	}
 	maxHitPoints
+	maxLoad
+	maxPreparedSpellLevels
 	name
+	pendingSession {
+		id
+	}
+	preparedSpellLevels
+	preparedSpells {
+		isForgotten
+		spell {
+			key
+		}
+	}
 	raceMove {
 		... MoveSummary
 	}
-}
-fragment CharacterClassSummary on CharacterClass {
-	advancedMoves2to5 {
-		... MoveSummary
-	}
-	advancedMoves6to10 {
-		... MoveSummary
-	}
-	key
-	name
-	raceMoves {
-		... MoveSummary
-	}
-	startingMoves {
-		... MoveSummary
-	}
-}
-fragment LookSummary on Look {
-	id
-	lookType {
-		examples
+	spellbook {
+		description
 		key
+		level
 		name
+		options
+		tags
 	}
-	value
+	viewerIsOwner
+	xp
+	xpToLevel
 }
 fragment MoveSummary on Move {
 	creationOptions {
@@ -2343,6 +2568,21 @@ fragment MoveSummary on Move {
 	roll
 	type
 	trigger
+}
+fragment CharacterClassSummary on CharacterClass {
+	bonds
+	damageDie
+	hpBase
+	key
+	name
+}
+fragment LookSummary on Look {
+	id
+	lookType {
+		key
+		name
+	}
+	value
 }
 `
 
@@ -2440,77 +2680,26 @@ query ListParty ($campaignId: ID!) {
 				alignmentType
 				bondCount
 				characterClass {
-					... CharacterClassSummary
+					name
 				}
 				hitPoints
 				id
 				looks {
-					... LookSummary
+					id
+					value
 				}
 				maxHitPoints
 				name
 				owner {
-					... UserSummary
+					__typename
+					displayName
 				}
 				raceMove {
-					... MoveSummary
+					name
 				}
 			}
 		}
 	}
-}
-fragment CharacterClassSummary on CharacterClass {
-	advancedMoves2to5 {
-		... MoveSummary
-	}
-	advancedMoves6to10 {
-		... MoveSummary
-	}
-	key
-	name
-	raceMoves {
-		... MoveSummary
-	}
-	startingMoves {
-		... MoveSummary
-	}
-}
-fragment LookSummary on Look {
-	id
-	lookType {
-		examples
-		key
-		name
-	}
-	value
-}
-fragment UserSummary on User {
-	displayName
-	email
-	id
-}
-fragment MoveSummary on Move {
-	creationOptions {
-		choices {
-			isPicked
-			key
-			label
-		}
-		label
-		pick
-	}
-	description
-	key
-	name
-	on10
-	on7to9
-	onMiss
-	options
-	replacesKey
-	requiresKey
-	roll
-	type
-	trigger
 }
 `
 

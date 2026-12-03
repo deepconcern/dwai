@@ -14,6 +14,13 @@ A "D&D Beyond" for [Dungeon World](https://www.dungeon-world.com/): character sh
 - [`.agent-workflows/`](.agent-workflows/README.md): the development workflow for AI agents, installed from a pinned version of [agent-workflows](https://github.com/deepconcern/agent-workflows)
 - [`AGENTS.md`](AGENTS.md): the guide for AI agents (Claude Code, Copilot, and others), which also covers local setup and commands
 
+## Local checks
+
+Run `make check` from the repo root. Bun-backed Make targets install app and
+E2E dependencies from their lockfiles when needed. Use Bun 1.4, which supports
+the E2E lockfile format. The integration checks need Docker. See the
+[API and MCP setup](dwai-api/README.md#read-only-mcp-server).
+
 ## Run with Docker
 
 `docker compose up --build` builds both images and runs Postgres, the API, and the web app. Open `http://localhost:3000`. The API is also published on `http://localhost:5000`, and `docker compose down -v` removes the database volume.

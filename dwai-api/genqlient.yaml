@@ -1,5 +1,8 @@
 # Default genqlient config; for full documentation see:
 # https://github.com/Khan/genqlient/blob/main/docs/genqlient.yaml
+bindings:
+  Time:
+    type: time.Time
 schema: internal/graph/schema/*.graphqls
 operations: internal/mcp/*.graphql
 generated: internal/mcp/generated.go

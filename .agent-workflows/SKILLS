@@ -1,6 +1,13 @@
+debug-problem
+edit-prose
 gather-requirements
 implement-spec
 respond-to-review
+review-documentation
 review-pr
+review-skill
+review-spec
+write-documentation
+write-skill
 write-spec
 write-tests

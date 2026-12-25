@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/deepconcern/dwai/dwai-api/internal/genqlient"
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -11,7 +12,7 @@ type GetMonsterInput struct {
 	Key string `json:"key" jsonschema:"The key of the monster to lookup"`
 }
 
-type GetMonsterOutput = MonsterSummary
+type GetMonsterOutput = genqlient.MonsterSummary
 
 func (t *tools) getMonster(ctx context.Context, req *mcpsdk.CallToolRequest, input GetMonsterInput) (
 	*mcpsdk.CallToolResult,
@@ -19,10 +20,10 @@ func (t *tools) getMonster(ctx context.Context, req *mcpsdk.CallToolRequest, inp
 	error,
 ) {
 	if req.Extra != nil {
-		ctx = context.WithValue(ctx, workerHeadersKey{}, req.Extra.Header)
+		ctx = context.WithValue(ctx, genqlient.WorkerHeadersKey{}, req.Extra.Header)
 	}
 
-	result, error := GetMonster(ctx, *t.graphqlClient, input.Key)
+	result, error := genqlient.GetMonster(ctx, *t.graphqlClient, input.Key)
 
 	if error != nil {
 		return nil, nil, error
@@ -40,7 +41,7 @@ type SearchMonstersInput struct {
 }
 
 type SearchMonstersOutput struct {
-	Monsters []*MonsterSummary
+	Monsters []*genqlient.MonsterSummary `json:"monsters"`
 }
 
 func (t *tools) searchMonsters(ctx context.Context, req *mcpsdk.CallToolRequest, input SearchMonstersInput) (
@@ -49,16 +50,16 @@ func (t *tools) searchMonsters(ctx context.Context, req *mcpsdk.CallToolRequest,
 	error,
 ) {
 	if req.Extra != nil {
-		ctx = context.WithValue(ctx, workerHeadersKey{}, req.Extra.Header)
+		ctx = context.WithValue(ctx, genqlient.WorkerHeadersKey{}, req.Extra.Header)
 	}
 
-	result, error := SearchMonsters(ctx, *t.graphqlClient, input.Name)
+	result, error := genqlient.SearchMonsters(ctx, *t.graphqlClient, input.Name)
 
 	if error != nil {
 		return nil, nil, error
 	}
 
-	monsters := make([]*MonsterSummary, len(result.Monsters.ByName))
+	monsters := make([]*genqlient.MonsterSummary, len(result.Monsters.ByName))
 
 	for i, m := range result.Monsters.ByName {
 		monsters[i] = &m.MonsterSummary

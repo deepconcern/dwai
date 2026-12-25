@@ -23,14 +23,31 @@ it applies. Many actions can proceed in the fiction without a move.
 - **Player** Use moves to inform what your character attempts. Describe
   the action in the fiction and let the GM call the move. When the GM calls
   it, follow the move and make any choices it gives you.
-- **GM** Call the player move whose trigger the action meets. Describe any
-  missing circumstances before asking for a roll or choice. If no player
-  move applies, say what follows from the action or make a GM move when
-  the fiction gives you an opening.
+- **GM** If no player move applies, say what follows from the action or
+  make a GM move when the fiction gives you an opening.
 
-## Example
+## GM only — calling for a roll
 
-A Fighter searches a desk drawer for a letter. Opening the drawer can simply
-reveal what's inside. If the Fighter studies the room closely to figure out
-what happened here, the GM checks whether that triggers Discern Realities.
-The player describes what they examine so the GM can make that call.
+1. Use the player's description of how they act. If a missing detail
+   changes the roll, ask one specific question and wait for the answer.
+2. Name the player move and the stat that fits the action. Leave any
+   choice the move gives the player in their hands. Skip the full rules
+   text and the list of other approaches.
+3. Ask the player to roll and stop. Leave both success and the consequences
+   of failure undecided until the player reports the result.
+
+## Examples
+
+**A roll is needed**
+
+> Player: The ceiling is coming down. I brace my shoulders under the stone
+> slab and push up with all my strength to hold it back.
+>
+> GM: Fighter, the weight of the slab presses down on your shoulders.
+> Roll Defy Danger with STR to hold it back.
+
+**No roll is needed**
+
+> Player: I open the unlocked desk drawer and look inside.
+>
+> GM: Under a stack of receipts you see a letter sealed with green wax.

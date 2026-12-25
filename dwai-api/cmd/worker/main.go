@@ -1,36 +1,14 @@
 package main
 
 import (
-	"encoding/json"
 	"log"
 	"net/http"
 	"os"
 
+	"github.com/deepconcern/dwai/dwai-api/internal/ai"
 	"github.com/deepconcern/dwai/dwai-api/internal/config"
+	"github.com/deepconcern/dwai/dwai-api/internal/worker"
 )
-
-const defaultPort = "5000"
-
-type turnsPayload struct {
-	CampaignId  string  `json:"campaignId"`
-	Seat        string  `json:"seat"`
-	CharacterId *string `json:"characterId,omitempty"`
-	Message     string  `json:"message"`
-}
-
-type turnsResponse struct {
-	Draft string `json:"draft"`
-}
-
-func turns(w http.ResponseWriter, req *http.Request) {
-	var payload turnsPayload
-
-	if err := json.NewDecoder(req.Body).Decode(payload); err != nil {
-		http.Error(w, "invalid payload", http.StatusBadRequest)
-		return
-	}
-
-}
 
 func main() {
 	addr := os.Getenv("DWAI_WORKER_ADDR")
@@ -38,24 +16,40 @@ func main() {
 		addr = "http://localhost:8081"
 	}
 
-	graphqlUrl := os.Getenv("DWAI_GRAPHQL_URL")
-	if graphqlUrl == "" {
-		graphqlUrl = "http://localhost:5000/graphql"
+	apiKey := os.Getenv("WORKER_API_KEY")
+	if apiKey == "" {
+		config.Fatal("an API key is required", nil)
 	}
+
+	graphqlEndpoint := os.Getenv("DWAI_GRAPHQL_URL")
+	if graphqlEndpoint == "" {
+		graphqlEndpoint = "http://localhost:5000/graphql"
+	}
+
+	model := os.Getenv("MODEL")
 
 	ollamaUrl := os.Getenv("DWAI_OLLAMA_URL")
 	if ollamaUrl == "" {
 		ollamaUrl = "http://127.0.0.1:11434"
 	}
 
-	apiKey := os.Getenv("WORKER_API_KEY")
-	if apiKey == "" {
-		config.Fatal("an API key is required", nil)
+	ollamaClient, err := ai.NewOllamaClient(ai.OllamaClientOptions{
+		Addr:  ollamaUrl,
+		Model: model,
+	})
+	if err != nil {
+		config.Fatal("unable to initialize Ollama client", err)
 	}
+
+	worker := worker.New(worker.WorkerOptions{
+		ApiClient:       ollamaClient,
+		GraphqlEndpoint: graphqlEndpoint,
+		Key:             apiKey,
+	})
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("POST /turns", turns)
+	mux.HandleFunc("POST /turns", worker.Turns)
 
 	log.Fatal(http.ListenAndServe(addr, mux))
 }

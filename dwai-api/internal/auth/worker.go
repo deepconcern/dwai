@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 
 	"github.com/deepconcern/dwai/dwai-api/internal/db"
+	"github.com/deepconcern/dwai/dwai-api/internal/workerauth"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -28,11 +29,7 @@ func (s *Sessions) validWorkerKey(key string) bool {
 }
 
 func (s *Sessions) loadWorkerAssignment(ctx context.Context, header string) (*WorkerAssignment, error) {
-	var input struct {
-		CampaignID  string `json:"campaignId"`
-		CharacterID string `json:"characterId"`
-		Seat        string `json:"seat"`
-	}
+	var input workerauth.WorkerAssignmentInput
 	var assignment WorkerAssignment
 	if err := json.Unmarshal([]byte(header), &input); err != nil ||
 		assignment.CampaignID.Scan(input.CampaignID) != nil || !assignment.CampaignID.Valid {

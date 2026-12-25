@@ -4,6 +4,8 @@ bindings:
   Time:
     type: time.Time
 schema: internal/graph/schema/*.graphqls
-operations: internal/mcp/*.graphql
-generated: internal/mcp/generated.go
-package: mcp
+operations:
+  - internal/mcp/*.graphql
+  - internal/worker/*.graphql
+generated: internal/genqlient/generated.go
+package: genqlient

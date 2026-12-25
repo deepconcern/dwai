@@ -6,11 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 )
@@ -30,6 +28,7 @@ type ollamaChatRequest struct {
 	Messages []ollamaMessage `json:"messages"`
 	Options  *ollamaOptions  `json:"options,omitempty"`
 	Stream   bool            `json:"stream"`
+	Think    bool            `json:"think"`
 }
 
 type ollamaChatResponse struct {
@@ -47,33 +46,31 @@ type ollamaSkill struct {
 
 type OllamaClient struct {
 	addr     string
+	model    string
 	skillMap map[string]ollamaSkill
 }
 
 type OllamaClientOptions struct {
-	Host string
-	Port int
+	Addr  string
+	Model string
 }
 
-var ErrNoOllamaServer = errors.New("Ollama server is not running")
+var ErrNoOllamaServer = errors.New("ollama server is not running")
 
+const DefaultModel = "qwen3:14b"
 const DefaultHost = "localhost"
 const DefaultPort = 11434
 
 func NewOllamaClient(options OllamaClientOptions) (*OllamaClient, error) {
-	// Get address info
-
-	host := DefaultHost
-	if options.Host != "" {
-		host = options.Host
+	addr := options.Addr
+	if addr == "" {
+		addr = fmt.Sprintf("http://%s:%d", DefaultHost, DefaultPort)
 	}
 
-	port := DefaultPort
-	if options.Port != 0 {
-		port = DefaultPort
+	model := options.Model
+	if model == "" {
+		model = DefaultModel
 	}
-
-	addr := fmt.Sprintf("http://%s:%d", host, port)
 
 	// Check that the server is up
 
@@ -82,7 +79,9 @@ func NewOllamaClient(options OllamaClientOptions) (*OllamaClient, error) {
 		return nil, err
 	}
 
-	defer resp.Body.Close()
+	defer func() {
+		_ = resp.Body.Close()
+	}()
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, err
@@ -90,6 +89,17 @@ func NewOllamaClient(options OllamaClientOptions) (*OllamaClient, error) {
 
 	if string(body) != "Ollama is running" {
 		return nil, ErrNoOllamaServer
+	}
+
+	// Check that the model exists
+
+	payload := strings.NewReader("{\"model\":\"" + model + "\"}")
+	resp, err = http.Post(addr+"/api/show", "application/json", payload)
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode != 200 {
+		return nil, fmt.Errorf("model '%s' doesn't exist", model)
 	}
 
 	// Load skills
@@ -139,30 +149,28 @@ func NewOllamaClient(options OllamaClientOptions) (*OllamaClient, error) {
 		}
 	}
 
-	return &OllamaClient{addr: addr, skillMap: skillMap}, nil
+	return &OllamaClient{addr: addr, model: model, skillMap: skillMap}, nil
 }
 
-func (o *OllamaClient) Message(role Role, prompt string) (string, error) {
+func (o *OllamaClient) Message(request MessageRequest) (string, error) {
 	formattedSkills := make([]string, 0)
-	for _, skillName := range slices.Sorted(maps.Keys(o.skillMap)) {
-		formattedSkills = append(formattedSkills, fmt.Sprintf("<skill name=\"%s\">%s</skill>\n", skillName, o.skillMap[skillName]))
+	for _, skill := range request.Skills {
+		formattedSkills = append(formattedSkills, fmt.Sprintf("<skill name=\"%s\">%s</skill>\n", skill.Name, o.skillMap[skill.Name].fullBody))
 	}
 
-	systemPrompt := fmt.Sprintf("Available skills:\n\n%s", strings.Join(formattedSkills, "\n"))
-
-	messages := make([]ollamaMessage, 0)
-	messages = append(messages)
+	systemPrompt := fmt.Sprintf("%s\n\nAvailable skills:\n\n%s", request.SystemPrompt, strings.Join(formattedSkills, "\n"))
 
 	reqBody := ollamaChatRequest{
-		Model: "qwen3:14b",
+		Model: o.model,
 		Messages: []ollamaMessage{
 			{Role: "system", Content: systemPrompt},
-			{Role: "user", Content: prompt},
+			{Role: "user", Content: request.Message},
 		},
 		Options: &ollamaOptions{
 			NumCtx: 32768, // Prevent truncation of longer SKILL.md files
 		},
 		Stream: false,
+		Think:  false,
 	}
 
 	payload, err := json.Marshal(reqBody)
@@ -170,12 +178,14 @@ func (o *OllamaClient) Message(role Role, prompt string) (string, error) {
 		return "", fmt.Errorf("failed to marshal request: %w", err)
 	}
 
-	client := &http.Client{Timeout: 2 * time.Minute}
+	client := &http.Client{Timeout: 10 * time.Minute}
 	resp, err := client.Post(o.addr+"/api/chat", "application/json", bytes.NewReader(payload))
 	if err != nil {
 		return "", fmt.Errorf("ollama request failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() {
+		_ = resp.Body.Close()
+	}()
 
 	respBytes, err := io.ReadAll(resp.Body)
 	if err != nil {

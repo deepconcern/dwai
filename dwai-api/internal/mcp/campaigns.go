@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/deepconcern/dwai/dwai-api/internal/genqlient"
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -12,7 +13,7 @@ type ListPartyInput struct {
 }
 
 type ListPartyOutput struct {
-	Characters []ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMember
+	Characters []genqlient.ListPartyCampaignsCampaignQueryByIdCampaignCharactersPartyMember `json:"characters"`
 }
 
 func (t *tools) listParty(ctx context.Context, req *mcpsdk.CallToolRequest, input ListPartyInput) (
@@ -21,11 +22,10 @@ func (t *tools) listParty(ctx context.Context, req *mcpsdk.CallToolRequest, inpu
 	error,
 ) {
 	if req.Extra != nil {
-		ctx = context.WithValue(ctx, workerHeadersKey{}, req.Extra.Header)
+		ctx = context.WithValue(ctx, genqlient.WorkerHeadersKey{}, req.Extra.Header)
 	}
 
-	result, error := ListParty(ctx, *t.graphqlClient, input.CampaignID)
-
+	result, error := genqlient.ListParty(ctx, *t.graphqlClient, input.CampaignID)
 	if error != nil {
 		return nil, nil, error
 	}

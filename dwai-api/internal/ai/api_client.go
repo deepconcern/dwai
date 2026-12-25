@@ -8,17 +8,14 @@ import (
 	"path/filepath"
 )
 
-const SkillsDir = "skills"
-
-type Role string
-
-const (
-	RoleGM     Role = "gm"
-	RolePlayer Role = "player"
-)
+type MessageRequest struct {
+	Message      string
+	Skills       []Skill
+	SystemPrompt string
+}
 
 type ApiClient interface {
-	Message(role Role, prompt string) (string, error)
+	Message(request MessageRequest) (string, error)
 	RegisterSkill(name string, role *Role, zipFile *os.File) error
 }
 
@@ -42,7 +39,7 @@ func loadSkillIds(apiType string) (map[string]registeredSkill, error) {
 	}
 
 	if skillFile != nil {
-		if err := json.Unmarshal(skillFile, skills); err != nil {
+		if err := json.Unmarshal(skillFile, &skills); err != nil {
 			return nil, err
 		}
 	} else {

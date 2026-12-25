@@ -1,0 +1,15 @@
+query GetSeat($campaignId: ID!) {
+  campaigns {
+    byId(id: $campaignId) {
+      characters {
+        id
+        # @genqlient(pointer: true)
+        owner {
+          id
+        }
+      }
+      id
+      isGm
+    }
+  }
+}

@@ -47,7 +47,9 @@ func main() {
 			}
 
 			for _, client := range clients {
-				client.RegisterSkill(skillDir.Name(), role, skillZip)
+				if err := client.RegisterSkill(skillDir.Name(), role, skillZip); err != nil {
+					config.Fatal("failed to register skill: %v", err)
+				}
 			}
 		}
 	}

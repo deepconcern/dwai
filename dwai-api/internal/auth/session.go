@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/deepconcern/dwai/dwai-api/internal/db"
+	"github.com/deepconcern/dwai/dwai-api/internal/workerauth"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -81,13 +82,14 @@ func (s *Sessions) Middleware(next http.Handler) http.Handler {
 				return
 			}
 
-			assignment, err := s.loadWorkerAssignment(r.Context(), r.Header.Get("X-DWAI-Worker-Assignment"))
+			assignment, err := s.loadWorkerAssignment(r.Context(), r.Header.Get(workerauth.AssignmentHeader))
 			if err != nil {
 				slog.ErrorContext(r.Context(), "failed to load worker assignment", "error", err)
 				http.Error(w, "internal server error", http.StatusInternalServerError)
 				return
 			}
 			if assignment == nil {
+				slog.ErrorContext(r.Context(), "assignment is null", "error", nil)
 				http.Error(w, "unauthenticated", http.StatusUnauthorized)
 				return
 			}

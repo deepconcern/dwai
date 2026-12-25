@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/deepconcern/dwai/dwai-api/internal/genqlient"
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -12,7 +13,7 @@ type GetCharacterSheetInput struct {
 	CharacterID string `json:"characterId" jsonschema:"The id of the character to lookup the sheet from"`
 }
 
-type GetCharacterSheetOutput = CharacterSummary
+type GetCharacterSheetOutput = genqlient.CharacterSummary
 
 var ErrCharacterSheetNotFound = errors.New("character sheet not found")
 
@@ -22,10 +23,10 @@ func (t *tools) getCharacterSheet(ctx context.Context, req *mcpsdk.CallToolReque
 	error,
 ) {
 	if req.Extra != nil {
-		ctx = context.WithValue(ctx, workerHeadersKey{}, req.Extra.Header)
+		ctx = context.WithValue(ctx, genqlient.WorkerHeadersKey{}, req.Extra.Header)
 	}
 
-	result, err := GetCharacterSheet(ctx, *t.graphqlClient, input.CharacterID)
+	result, err := genqlient.GetCharacterSheet(ctx, *t.graphqlClient, input.CharacterID)
 
 	if err != nil {
 		return nil, nil, err

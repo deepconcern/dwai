@@ -103,6 +103,10 @@ func TestWorkerTurnSelectsSkillsForValidatedSeat(t *testing.T) {
 			_, _ = io.WriteString(w, "Ollama is running")
 			return
 		}
+		if r.Method == http.MethodPost && r.URL.Path == "/api/show" {
+			_, _ = io.WriteString(w, "{}")
+			return
+		}
 		if r.Method != http.MethodPost || r.URL.Path != "/api/chat" {
 			http.NotFound(w, r)
 			return
@@ -128,18 +132,14 @@ func TestWorkerTurnSelectsSkillsForValidatedSeat(t *testing.T) {
 	}))
 	t.Cleanup(ollama.Close)
 
-	endpoint := startWorker(t, binary, api.URL+"/graphql", ollama.URL)
+	endpoint := startWorker(t, binary, api.URL+"/graphql", ollama.URL, workerKey)
 	requestTurn := func(t *testing.T, seat, assignedCharacter string) (int, string) {
 		t.Helper()
-		assignment, err := json.Marshal(struct {
-			CampaignID  string `json:"campaignId"`
-			Seat        string `json:"seat"`
-			CharacterID string `json:"characterId,omitempty"`
-		}{CampaignID: campaignID, Seat: seat, CharacterID: assignedCharacter})
-		if err != nil {
-			t.Fatal(err)
+		payload := map[string]string{"campaignId": campaignID, "seat": seat, "message": scene}
+		if assignedCharacter != "" {
+			payload["characterId"] = assignedCharacter
 		}
-		body, err := json.Marshal(map[string]string{"message": scene})
+		body, err := json.Marshal(payload)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -149,20 +149,37 @@ func TestWorkerTurnSelectsSkillsForValidatedSeat(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		req.Header.Set("Authorization", "Bearer "+workerKey)
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("X-DWAI-Worker-Assignment", string(assignment))
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
 			t.Fatalf("request worker turn: %v", err)
 		}
-		defer resp.Body.Close()
+		defer func() {
+			if err := resp.Body.Close(); err != nil {
+				t.Errorf("close response body: %v", err)
+			}
+		}()
 		data, err := io.ReadAll(resp.Body)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return resp.StatusCode, string(data)
 	}
+
+	rolePrompt := func(seat string) string {
+		t.Helper()
+		data, err := os.ReadFile(filepath.Join("..", "..", "prompts", seat+".md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		prompt := strings.TrimSpace(string(data))
+		if prompt == "" {
+			t.Fatalf("empty %s prompt", seat)
+		}
+		return prompt
+	}
+	playerPrompt := rolePrompt("player")
+	gmPrompt := rolePrompt("gm")
 
 	skillBody := func(path string) string {
 		t.Helper()
@@ -180,10 +197,10 @@ func TestWorkerTurnSelectsSkillsForValidatedSeat(t *testing.T) {
 	gmSkill := skillBody("gm/run-the-conversation")
 	sharedSkill := skillBody("shared/recognize-a-move")
 	for _, tc := range []struct {
-		seat, characterID, wantSkill, excludeSkill string
+		seat, characterID, wantSkill, excludeSkill, wantPrompt, excludePrompt string
 	}{
-		{"player", characterID, playerSkill, gmSkill},
-		{"gm", "", gmSkill, playerSkill},
+		{"player", characterID, playerSkill, gmSkill, playerPrompt, gmPrompt},
+		{"gm", "", gmSkill, playerSkill, gmPrompt, playerPrompt},
 	} {
 		t.Run(tc.seat+" gets shared and role skills", func(t *testing.T) {
 			status, body := requestTurn(t, tc.seat, tc.characterID)
@@ -211,6 +228,12 @@ func TestWorkerTurnSelectsSkillsForValidatedSeat(t *testing.T) {
 					case "user":
 						user.WriteString(message.Content)
 					}
+				}
+				if !strings.Contains(system.String(), tc.wantPrompt) {
+					t.Errorf("system message lacks the %s prompt", tc.seat)
+				}
+				if strings.Contains(system.String()+user.String(), tc.excludePrompt) {
+					t.Error("model received the other role's prompt")
 				}
 				if !strings.Contains(system.String(), sharedSkill) {
 					t.Error("model system instructions lack the shared skill")
@@ -244,7 +267,7 @@ func TestWorkerTurnSelectsSkillsForValidatedSeat(t *testing.T) {
 	})
 }
 
-func startWorker(t *testing.T, binary, graphqlURL, ollamaURL string) string {
+func startWorker(t *testing.T, binary, graphqlURL, ollamaURL, workerKey string) string {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -259,6 +282,7 @@ func startWorker(t *testing.T, binary, graphqlURL, ollamaURL string) string {
 	cmd := exec.CommandContext(ctx, binary)
 	cmd.Dir = filepath.Join("..", "..")
 	cmd.Env = []string{
+		"WORKER_API_KEY=" + workerKey,
 		"DWAI_WORKER_ADDR=" + addr,
 		"DWAI_GRAPHQL_URL=" + graphqlURL,
 		"DWAI_OLLAMA_URL=" + ollamaURL,

@@ -236,6 +236,20 @@ func mcpValue(t *testing.T, r *mcpsdk.CallToolResult) any {
 	return nil
 }
 
+func mcpArray(t *testing.T, result *mcpsdk.CallToolResult, field string) []any {
+	t.Helper()
+	value := mcpValue(t, result)
+	object, ok := value.(map[string]any)
+	if !ok {
+		t.Fatalf("expected an object containing %q, got %T", field, value)
+	}
+	items, ok := object[field].([]any)
+	if !ok || items == nil {
+		t.Fatalf("expected a non-null array in %q, got %T", field, object[field])
+	}
+	return items
+}
+
 // Compare the public error payload, ignoring transport metadata. Both prose
 // ("not found") and a machine-readable NOT_FOUND code identify the outcome.
 func notFoundPayload(t *testing.T, r *mcpsdk.CallToolResult) string {
@@ -418,11 +432,17 @@ func TestMCPReadOnlyTools(t *testing.T) {
 				t.Fatal(err)
 			}
 			if name != "get_monster" {
-				if schema.Type != "array" || schema.Items == nil || schema.Items.Type != "object" {
-					t.Errorf("%s should advertise a non-null array of non-null objects, got %s", name, data)
+				field := "monsters"
+				if name == "list_party" {
+					field = "characters"
+				}
+				list := schema.Properties[field]
+				if schema.Type != "object" || !slices.Contains(schema.Required, field) ||
+					list == nil || list.Type != "array" || list.Items == nil || list.Items.Type != "object" {
+					t.Errorf("%s should require %q as a non-null array of non-null objects, got %s", name, field, data)
 					continue
 				}
-				schema = *schema.Items
+				schema = *list.Items
 			}
 			if name == "list_party" {
 				looks := schema.Properties["looks"]
@@ -491,8 +511,8 @@ func TestMCPReadOnlyTools(t *testing.T) {
 		if len(want) < 2 {
 			t.Fatal("test needs multiple dragon entries")
 		}
-		got, ok := mcpValue(t, callMCP(t, asPlayer, "search_monsters", map[string]any{"name": "rAgO"})).([]any)
-		if !ok || len(got) != len(want) {
+		got := mcpArray(t, callMCP(t, asPlayer, "search_monsters", map[string]any{"name": "rAgO"}), "monsters")
+		if len(got) != len(want) {
 			t.Fatalf("want %d matches, got %v", len(want), got)
 		}
 		names := map[string]string{}
@@ -507,7 +527,7 @@ func TestMCPReadOnlyTools(t *testing.T) {
 	})
 	t.Run("no name matches returns an empty array", func(t *testing.T) {
 		got := mcpValue(t, callMCP(t, asPlayer, "search_monsters", map[string]any{"name": "no such compendium monster"}))
-		if diff := payloadDiff([]any{}, got); diff != "" {
+		if diff := payloadDiff(map[string]any{"monsters": []any{}}, got); diff != "" {
 			t.Error(diff)
 		}
 	})
@@ -538,11 +558,7 @@ func TestMCPReadOnlyTools(t *testing.T) {
 		if variants[anaID] != "" { // Empty means no user (i.e. AI)
 			t.Fatalf("expected AI ownership for Ana, got %v", variants[anaID])
 		}
-		value := mcpValue(t, callMCP(t, asPlayer, "list_party", map[string]any{"campaignId": campaign.ID}))
-		got, ok := value.([]any)
-		if !ok {
-			t.Fatalf("MCP party roster should be an array, got %T", value)
-		}
+		got := mcpArray(t, callMCP(t, asPlayer, "list_party", map[string]any{"campaignId": campaign.ID}), "characters")
 		indexRoster := func(source string, members []any) ([]string, map[string]map[string]any) {
 			t.Helper()
 			ids := make([]string, 0, len(members))

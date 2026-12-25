@@ -33,7 +33,7 @@ func extractText(message *anthropic.Message) string {
 	return sb.String()
 }
 
-func (a AnthropicClient) Message(role Role, content string) (string, error) {
+func (a AnthropicClient) Message(request MessageRequest) (string, error) {
 	skills, err := loadSkillIds(AnthropicApiType)
 	if err != nil {
 		return "", err
@@ -57,7 +57,7 @@ func (a AnthropicClient) Message(role Role, content string) (string, error) {
 		},
 		MaxTokens: 4096,
 		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock(content)),
+			anthropic.NewUserMessage(anthropic.NewTextBlock(request.Message)),
 		},
 		Model: anthropic.ModelClaudeOpus5_5,
 	})
